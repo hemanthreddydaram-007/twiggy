@@ -27,6 +27,15 @@ export function getDb(): Database {
   return globalForDb.__twiggyDb;
 }
 
+export async function closePool(): Promise<void> {
+  const pool = globalForDb.__twiggyPool;
+  globalForDb.__twiggyPool = undefined;
+  globalForDb.__twiggyDb = undefined;
+  if (pool) {
+    await pool.end();
+  }
+}
+
 export const db = new Proxy({} as Database, {
   get(_target, prop) {
     const instance = getDb();

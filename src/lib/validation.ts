@@ -67,5 +67,6 @@ export const evalTokenSchema = z.object({
   city: cityField.optional(),
   diet: dietField.optional(),
   allergens: allergensField.optional(),
+  budget: z.number().int().positive().max(100000).optional(),
   defaultBudget: z.number().int().positive().max(100000).optional(),
 });
