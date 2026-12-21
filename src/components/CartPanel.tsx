@@ -94,8 +94,8 @@ export function CartPanel({
   }
 
   return (
-    <aside className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+    <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2">
           <ShoppingBag className="h-4 w-4 text-orange-500" />
           <h2 className="text-sm font-semibold text-slate-900">Your Cart</h2>
@@ -112,7 +112,7 @@ export function CartPanel({
         ) : null}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {!cart || cart.items.length === 0 ? (
           <div className="flex h-40 flex-col items-center justify-center text-center text-slate-400">
             <ShoppingBag className="mb-2 h-8 w-8 opacity-40" />
@@ -209,7 +209,7 @@ export function CartPanel({
       </div>
 
       {cart && cart.items.length > 0 ? (
-        <div className="space-y-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs">
+        <div className="shrink-0 space-y-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs">
           {cart.over_default_budget ? (
             <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-800">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />

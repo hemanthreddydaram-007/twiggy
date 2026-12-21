@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { CheckCircle2, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, type FormEvent } from "react";
+import { MessageText } from "./MessageText";
 import type { ClientUser } from "./Navbar";
 import { ToolTraceCard } from "./ToolTraceCard";
 
@@ -176,8 +177,8 @@ export function ChatPane({
   }
 
   return (
-    <section className="flex h-full min-h-[540px] flex-col rounded-2xl border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+    <section className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:min-h-0">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-emerald-600" />
           <h1 className="text-sm font-semibold text-slate-900">Genie</h1>
@@ -187,7 +188,7 @@ export function ChatPane({
         </span>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
           <div className="mx-auto flex max-w-md flex-col items-center justify-center py-12 text-center">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-emerald-600 text-white">
@@ -259,11 +260,14 @@ export function ChatPane({
                           key={idx}
                           className={
                             isUser
-                              ? "whitespace-pre-wrap leading-relaxed"
-                              : "whitespace-pre-wrap rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm leading-relaxed text-slate-800"
+                              ? ""
+                              : "rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800"
                           }
                         >
-                          {part.text}
+                          <MessageText
+                            text={part.text}
+                            variant={isUser ? "user" : "assistant"}
+                          />
                         </div>
                       );
                     }
@@ -283,7 +287,7 @@ export function ChatPane({
 
       {pendingConfirm && !isLoading ? (
         <div
-          className={`mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+          className={`mx-4 mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
             pendingConfirm.isHighValueSecondStep
               ? "border-orange-300 bg-orange-50"
               : "border-emerald-200 bg-emerald-50"
@@ -333,7 +337,7 @@ export function ChatPane({
 
       <form
         onSubmit={onFormSubmit}
-        className="flex items-center gap-2 border-t border-slate-100 p-3"
+        className="flex shrink-0 items-center gap-2 border-t border-slate-100 p-3"
       >
         <input
           value={input}

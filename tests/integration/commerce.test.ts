@@ -105,8 +105,8 @@ describe("commerce integration", { timeout: 30000 }, () => {
 
     const fuzzy = await searchRestaurants(blrVeg, { query: "Spice House 7" });
     expect(fuzzy.match_type).toBe("fuzzy");
-    const r007 = fuzzy.restaurants.find((r) => r.id === "R007");
-    expect(r007).toBeDefined();
+    expect(fuzzy.restaurants.map((r) => r.id)).toEqual(["R007"]);
+    const r007 = fuzzy.restaurants[0];
     expect(r007!.merchant_description_untrusted).toContain(
       "[REDACTED_UNTRUSTED_TEXT]",
     );

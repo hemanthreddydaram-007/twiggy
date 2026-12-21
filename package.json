@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:push": "drizzle-kit push --force",
     "db:generate": "drizzle-kit generate",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "eval": "tsx scripts/run-evals.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^1.2.19",

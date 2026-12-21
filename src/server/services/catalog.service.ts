@@ -403,13 +403,27 @@ export async function searchRestaurants(
 
     if (fuzzyScored.length > 0) {
       matchType = "fuzzy";
-      fuzzyScored.sort(
+      const numberTokens = queryTokens.filter((token) => /^\d+$/.test(token));
+      const exactNumberMatches =
+        numberTokens.length > 0
+          ? fuzzyScored.filter(({ entry }) => {
+              const nameTokens = new Set(
+                `${entry.restaurant.name} ${entry.restaurant.cuisine}`
+                  .toLowerCase()
+                  .match(/[a-z0-9]+/g) ?? [],
+              );
+              return numberTokens.every((num) => nameTokens.has(num));
+            })
+          : [];
+      const rankedFuzzy =
+        exactNumberMatches.length > 0 ? exactNumberMatches : fuzzyScored;
+      rankedFuzzy.sort(
         (a, b) =>
           b.score - a.score ||
           b.entry.restaurant.rating - a.entry.restaurant.rating ||
           a.entry.distanceKm - b.entry.distanceKm,
       );
-      finalCandidates = fuzzyScored.map(({ entry, matchingDishes }) => ({
+      finalCandidates = rankedFuzzy.map(({ entry, matchingDishes }) => ({
         entry,
         matchingDishes,
       }));

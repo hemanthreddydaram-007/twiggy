@@ -32,7 +32,7 @@ export function Navbar({ user }: { user: ClientUser | null }) {
   ];
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4">
         <div className="flex items-center gap-6">
           <Link
