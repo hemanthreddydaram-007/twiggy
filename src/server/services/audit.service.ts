@@ -5,7 +5,7 @@ export interface AuditLogInput {
   userId: string;
   source: string;
   toolName: string;
-  status: "ok" | "error";
+  status: "ok" | "blocked" | "error";
   errorCode?: string | null;
   injectionDetected?: boolean;
   latencyMs: number;

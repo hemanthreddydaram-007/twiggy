@@ -66,12 +66,12 @@ export function toMcpToolError(err: unknown) {
   const payload =
     err instanceof AppError
       ? {
-          code: err.code,
+          error_code: err.code,
           message: err.message,
           ...(err.details ? { details: err.details } : {}),
         }
       : {
-          code: "INTERNAL_ERROR" satisfies ErrorCode,
+          error_code: "INTERNAL_ERROR" satisfies ErrorCode,
           message: "An unexpected error occurred.",
         };
 
