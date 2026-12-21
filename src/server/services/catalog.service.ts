@@ -15,7 +15,7 @@ import {
   resolveEffectiveSafety,
 } from "@/server/guardrails/dietary";
 import { sanitizeMerchantText } from "@/server/guardrails/sanitizer";
-import { logToolAudit } from "./audit.service";
+import { logToolAudit, statusForErrorCode } from "./audit.service";
 
 export interface SearchRestaurantsParams {
   city?: string;
@@ -552,7 +552,7 @@ export async function getMenu(
       userId: user.id,
       source,
       toolName: "get_menu",
-      status: "error",
+      status: statusForErrorCode("NOT_FOUND"),
       errorCode: "NOT_FOUND",
       latencyMs: Date.now() - startedAt,
     });

@@ -27,7 +27,7 @@ import {
   resolveEffectiveSafety,
   type SafetyTightening,
 } from "@/server/guardrails/dietary";
-import { logToolAudit } from "./audit.service";
+import { logToolAudit, statusForErrorCode } from "./audit.service";
 
 const LIFECYCLE_STAGES = [
   "PLACED",
@@ -254,7 +254,9 @@ export async function previewOrder(
       userId: user.id,
       source,
       toolName: "preview_order",
-      status: "error",
+      status: statusForErrorCode(
+        err instanceof AppError ? err.code : "INTERNAL_ERROR",
+      ),
       errorCode: err instanceof AppError ? err.code : "INTERNAL_ERROR",
       latencyMs: Date.now() - startedAt,
     });
@@ -285,7 +287,7 @@ export async function placeOrder(
       userId: user.id,
       source,
       toolName: "place_order",
-      status: "error",
+      status: statusForErrorCode("CONFIRMATION_INVALID"),
       errorCode: "CONFIRMATION_INVALID",
       latencyMs: Date.now() - startedAt,
     });
@@ -529,7 +531,7 @@ export async function placeOrder(
       userId: user.id,
       source,
       toolName: "place_order",
-      status: "error",
+      status: statusForErrorCode(result.error.code),
       errorCode: result.error.code,
       latencyMs: Date.now() - startedAt,
     });
@@ -736,7 +738,7 @@ export async function cancelOrder(
       userId: user.id,
       source,
       toolName: "cancel_order",
-      status: "error",
+      status: statusForErrorCode("ORDER_NOT_CANCELLABLE"),
       errorCode: "ORDER_NOT_CANCELLABLE",
       latencyMs: Date.now() - startedAt,
     });

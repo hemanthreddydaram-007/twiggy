@@ -9,7 +9,7 @@ import {
   checkDishSafety,
   resolveEffectiveSafety,
 } from "@/server/guardrails/dietary";
-import { logToolAudit } from "./audit.service";
+import { logToolAudit, statusForErrorCode } from "./audit.service";
 
 export interface AddToCartInput {
   dish_id: string;
@@ -228,7 +228,7 @@ export async function addToCart(
       userId: user.id,
       source,
       toolName: "add_to_cart",
-      status: "error",
+      status: statusForErrorCode("RESTAURANT_CLOSED"),
       errorCode: "RESTAURANT_CLOSED",
       latencyMs: Date.now() - startedAt,
     });
@@ -263,7 +263,7 @@ export async function addToCart(
       userId: user.id,
       source,
       toolName: "add_to_cart",
-      status: "error",
+      status: statusForErrorCode(safety.primaryErrorCode),
       errorCode: safety.primaryErrorCode,
       latencyMs: Date.now() - startedAt,
     });
@@ -358,7 +358,9 @@ export async function addToCart(
       userId: user.id,
       source,
       toolName: "add_to_cart",
-      status: "error",
+      status: statusForErrorCode(
+        err instanceof AppError ? err.code : "INTERNAL_ERROR",
+      ),
       errorCode: err instanceof AppError ? err.code : "INTERNAL_ERROR",
       latencyMs: Date.now() - startedAt,
     });

@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { tool, type CoreTool } from "ai";
 import type { AuthUser } from "@/server/auth/session";
+import { logToolAudit } from "@/server/services/audit.service";
 import {
   addToCartInputSchema,
   cancelOrderInputSchema,
@@ -58,6 +59,10 @@ function unwrapToolResult(
 export async function createGenieMcpBridge(ctx: {
   user: AuthUser;
   turnId?: string;
+  canPlaceOrder?: (confirmationId: string) => {
+    allowed: boolean;
+    reason?: string;
+  };
 }) {
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
@@ -80,6 +85,30 @@ export async function createGenieMcpBridge(ctx: {
     name: TwiggyToolName,
     args: Record<string, unknown> = {},
   ): Promise<unknown> => {
+    if (name === "place_order" && ctx.canPlaceOrder) {
+      const confirmationId =
+        typeof args.confirmation_id === "string" ? args.confirmation_id : "";
+      const gate = ctx.canPlaceOrder(confirmationId);
+      if (!gate.allowed) {
+        const message =
+          gate.reason ??
+          "Explicit user confirmation is required before placing the order.";
+        await logToolAudit({
+          userId: ctx.user.id,
+          source: "genie",
+          toolName: "place_order",
+          status: "blocked",
+          errorCode: "USER_CONFIRMATION_MISSING",
+          latencyMs: 0,
+        });
+        return {
+          ok: false,
+          error_code: "USER_CONFIRMATION_MISSING",
+          message,
+        };
+      }
+    }
+
     const result = await client.callTool({ name, arguments: args });
     return unwrapToolResult(result);
   };
