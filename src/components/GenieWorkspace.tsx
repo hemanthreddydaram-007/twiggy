@@ -299,9 +299,10 @@ export function GenieWorkspace() {
               setActiveSessionId(id);
               void refreshSessions();
             }}
-            onTurnFinished={async () => {
+            onCartMutated={refreshCart}
+            onTurnFinished={async (opts) => {
               await Promise.all([
-                refreshCart(),
+                ...(opts?.skipCartRefresh ? [] : [refreshCart()]),
                 refreshOrders(),
                 refreshSessions(),
               ]);

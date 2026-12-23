@@ -1,7 +1,22 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
 import { AuthForm } from "@/components/AuthForm";
 import { Navbar } from "@/components/Navbar";
+import { getSessionUser } from "@/server/auth/session";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export default async function LoginPage() {
+  const cookieStore = await cookies();
+  const user = await getSessionUser({
+    cookies: cookieStore,
+  } as unknown as NextRequest);
+  if (user) {
+    redirect("/");
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar user={null} />

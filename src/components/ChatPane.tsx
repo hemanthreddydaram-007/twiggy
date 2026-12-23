@@ -92,20 +92,49 @@ function getPendingConfirmation(
   };
 }
 
+const CART_MUTATING_TOOLS = new Set(["add_to_cart", "preview_order", "place_order"]);
+
+function collectCompletedCartToolIds(messages: UIMessage[]): string[] {
+  const ids: string[] = [];
+  for (const msg of messages) {
+    if (!Array.isArray(msg.parts)) continue;
+    for (const part of msg.parts) {
+      if (
+        part.type === "tool-invocation" &&
+        part.toolInvocation.state === "result" &&
+        CART_MUTATING_TOOLS.has(part.toolInvocation.toolName) &&
+        part.toolInvocation.toolCallId
+      ) {
+        ids.push(part.toolInvocation.toolCallId);
+      }
+    }
+  }
+  return ids;
+}
+
 export function ChatPane({
   user,
   sessionId,
   initialMessages,
   onSessionCreated,
+  onCartMutated,
   onTurnFinished,
 }: {
   user: ClientUser;
   sessionId: string | null;
   initialMessages: UIMessage[];
   onSessionCreated: (id: string) => void;
-  onTurnFinished: () => Promise<void>;
+  onCartMutated: () => Promise<void>;
+  onTurnFinished: (opts?: { skipCartRefresh?: boolean }) => Promise<void>;
 }) {
   const sessionIdRef = useRef<string | null>(sessionId);
+  const syncedToolCallIdsRef = useRef<Set<string> | null>(null);
+  if (syncedToolCallIdsRef.current === null) {
+    // Seed historical tool calls so reopening a saved chat does not fire GET /api/cart.
+    syncedToolCallIdsRef.current = new Set(collectCompletedCartToolIds(initialMessages));
+  }
+  const cartSyncedInTurnRef = useRef(false);
+
   useEffect(() => {
     sessionIdRef.current = sessionId;
   }, [sessionId]);
@@ -130,9 +159,26 @@ export function ChatPane({
       }
     },
     onFinish: async () => {
-      await onTurnFinished();
+      const skipCartRefresh = cartSyncedInTurnRef.current;
+      cartSyncedInTurnRef.current = false;
+      await onTurnFinished({ skipCartRefresh });
     },
   });
+
+  useEffect(() => {
+    const synced = syncedToolCallIdsRef.current!;
+    let foundNew = false;
+    for (const id of collectCompletedCartToolIds(messages)) {
+      if (!synced.has(id)) {
+        synced.add(id);
+        foundNew = true;
+      }
+    }
+    if (foundNew) {
+      cartSyncedInTurnRef.current = true;
+      void onCartMutated();
+    }
+  }, [messages, onCartMutated]);
 
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -153,6 +199,7 @@ export function ChatPane({
   async function onFormSubmit(e: FormEvent) {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
+    cartSyncedInTurnRef.current = false;
     handleSubmit(e, {
       body: sessionIdRef.current ? { sessionId: sessionIdRef.current } : undefined,
     });
@@ -160,6 +207,7 @@ export function ChatPane({
 
   async function handleConfirmOrder(pending: PendingConfirmation) {
     if (isLoading) return;
+    cartSyncedInTurnRef.current = false;
     await append(
       {
         role: "user",
@@ -206,16 +254,17 @@ export function ChatPane({
                   key={prompt}
                   type="button"
                   disabled={isLoading}
-                  onClick={() =>
-                    append(
+                  onClick={() => {
+                    cartSyncedInTurnRef.current = false;
+                    void append(
                       { role: "user", content: prompt },
                       {
                         body: sessionIdRef.current
                           ? { sessionId: sessionIdRef.current }
                           : undefined,
                       },
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
                 >
                   {prompt}

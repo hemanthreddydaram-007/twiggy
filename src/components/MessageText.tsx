@@ -2,8 +2,11 @@
 
 import { Fragment, type ReactNode } from "react";
 
+const INLINE_TOKEN_RE =
+  /(\*\*[^*\s](?:[^*]*[^*\s])?\*\*|`[^`]+`|\*[^*\s](?:[^*]*[^*\s])?\*)/g;
+
 function renderInline(text: string, variant: "user" | "assistant"): ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  const parts = text.split(INLINE_TOKEN_RE);
   return parts.map((segment, index) => {
     if (segment.startsWith("**") && segment.endsWith("**") && segment.length > 4) {
       return (
@@ -24,6 +27,13 @@ function renderInline(text: string, variant: "user" | "assistant"): ReactNode[] 
         >
           {segment.slice(1, -1)}
         </code>
+      );
+    }
+    if (segment.startsWith("*") && segment.endsWith("*") && segment.length > 2) {
+      return (
+        <em key={index} className="italic">
+          {segment.slice(1, -1)}
+        </em>
       );
     }
     return <Fragment key={index}>{segment}</Fragment>;
