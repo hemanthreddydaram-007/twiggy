@@ -12,7 +12,10 @@ Both runs executed all 40 intents from `data/intents.json` sequentially against 
 | P95 Latency | 35,744 ms | 33,287 ms | -2,457 ms (-6.9%) |
 | Avg Tool Calls / Intent | 2.05 | 2.08 | +0.03 |
 | Redundant `search_restaurants` Calls | 17 | 15 | -2 (-11.8%) |
-| Total Tokens | 600,240 | 621,804 | +21,564 (+3.6%) |
+| Total Tokens (Input / Output) | 600,240 (593,606 / 6,634) | 621,804 (614,813 / 6,991) | +21,564 (+3.6%) |
+| Estimated API Cost (USD)* | $0.1947 ($0.0049 / intent) | $0.2019 ($0.0050 / intent) | +$0.0072 (+3.7%) |
+
+*\*Runs executed on the Gemini API Free Tier ($0 billed). Estimated commercial cost uses published `gemini-3.5-flash-lite` Paid Tier standard rates ($0.30 / 1M input tokens, $2.50 / 1M output tokens incl. thinking tokens).*
 
 *(Note: token count and avg tool calls increased slightly only because `#5` ran 3 searches instead of failing at 0 calls on a transient error, and `#6` progressed from 3 dead-end searches to a complete 4-step `search_restaurants -> get_menu -> add_to_cart -> preview_order` flow.)*
 

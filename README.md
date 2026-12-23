@@ -2,6 +2,8 @@
 
 Diet- and allergen-safe conversational food ordering platform built on Next.js 15 (App Router, TypeScript, Tailwind CSS v4), Drizzle ORM + Neon PostgreSQL, a stateless Streamable HTTP MCP server, and a Gemini 3.5 Flash-Lite streaming agent (`Genie`).
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system diagram, 12-table PostgreSQL data model, guardrail/confirmation execution flows, and engineering trade-offs.
+
 ## Live Deployment
 
 - **Web App:** https://twiggy-nine.vercel.app
@@ -17,6 +19,24 @@ Available on `/` (unauthenticated view) and `/login` — works cleanly in an inc
 | Aarav (Veg Demo) | Bengaluru | `veg` | `peanut` |
 | Meera (Jain Demo) | Mumbai | `jain` | none |
 | Karthik (Non-Veg Demo) | Chennai | `nonveg` | `shellfish` |
+
+---
+
+## Feature Status
+
+| Area | Item | Status |
+|------|------|--------|
+| Core | **M1** Auth & Profile (`veg`, `jain`, `eggetarian`, `nonveg`, allergens, budget, per-user isolation) | Implemented & Verified |
+| Core | **M2** Commerce API (filters, ETA = prep + distance, closed-restaurant block, order lifecycle simulator) | Implemented & Verified |
+| Core | **M3** Remote MCP Server (`/mcp` Streamable HTTP, 8 typed tools, `/api/eval/token` contract) | Implemented & Verified |
+| Core | **M4** Genie Agent (multi-turn edits, clarifying questions, preview + confirmation gate) | Implemented & Verified |
+| Core | **M5** Code Guardrails (diet, allergens, egg cross-rule, `> ₹2,000` double-confirm, injection redaction) | Implemented & Verified |
+| Core | **M6** 40-Intent Evals (`scripts/run-evals.ts`, reproducible baseline vs. after reports) | Implemented & Verified |
+| Good-to-Have | **G1** Streaming replies + readable collapsible tool-call trace | Implemented & Verified |
+| Good-to-Have | **G2** Preference memory from past orders | Not Implemented |
+| Good-to-Have | **G3** Live order tracking pushed into chat via SSE / WebSocket | Not Implemented |
+| Bonus | Hinglish UX | Partial — Hinglish confirmation phrases supported in `src/server/agent/confirmation-intent.ts` |
+| Bonus | Voice ordering / Group orders / Time-of-day or weather suggestions | Not Implemented |
 
 ---
 
@@ -109,7 +129,10 @@ Both runs executed all 40 intents in `data/intents.json` sequentially through `r
 | P95 Latency | 35,744 ms | 33,287 ms | -2,457 ms (-6.9%) |
 | Avg Tool Calls / Intent | 2.05 | 2.08 | +0.03 |
 | Redundant `search_restaurants` Calls | 17 | 15 | -2 (-11.8%) |
-| Total Tokens | 600,240 | 621,804 | +21,564 (+3.6%) |
+| Input / Output Tokens (Total) | 593,606 / 6,634 (600,240) | 614,813 / 6,991 (621,804) | +21,564 (+3.6%) |
+| Estimated API Cost (USD)* | $0.1947 ($0.0049 / intent) | $0.2019 ($0.0050 / intent) | +$0.0072 (+3.7%) |
+
+*\*Eval runs executed on the Gemini API Free Tier ($0 billed). Estimated commercial cost uses published `gemini-3.5-flash-lite` Paid Tier standard rates of **$0.30 / 1M input tokens** and **$2.50 / 1M output tokens** (incl. thinking tokens) applied to exact token totals recorded in `evals/baseline-report.json` and `evals/after-report.json`.*
 
 ### Root-Cause Fixes Applied Between Runs
 
@@ -127,10 +150,25 @@ Full reports: [evals/COMPARISON.md](evals/COMPARISON.md) · [evals/baseline-repo
 
 ## Key Engineering Decisions & Trade-Offs
 
+Summary below; full rationale, diagrams, and 12-table schema live in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 - **Unified Next.js + `InMemoryTransport` MCP bridge:** Genie uses the exact same 8 MCP tool registrations, Zod input/output validation, guardrails, and audit wrapper as external `/mcp` clients—zero duplicated business logic, at the cost of a lightweight in-process JSON-RPC hop per tool call.
 - **Gemini 3.5 Flash-Lite + AI SDK v4 wire bridge:** `patchGemini3RequestBody` in `src/server/agent/runner.ts` intercepts Gemini `generateContent` / `streamGenerateContent` POST bodies to inject `thoughtSignature: "skip_thought_signature_validator"` on unsigned `functionCall` parts (preventing HTTP `400` errors on step 2+ and DB-replayed turns), sets `thinkingConfig.thinkingLevel` (default `"MEDIUM"`), and omits `thinkingBudget` / `temperature`.
 - **Stateless timestamp-based order simulator:** Computing lifecycle progression directly from `placed_at` works reliably on serverless Vercel functions with zero cron jobs or background workers.
 - **Schema:** 12 PostgreSQL tables in `src/db/schema.ts` (`users`, `api_tokens`, `user_sessions`, `restaurants`, `dishes`, `cart_items`, `order_confirmations`, `orders`, `order_items`, `chat_sessions`, `chat_messages`, `tool_audit_logs`).
+
+---
+
+## AI Usage Log
+
+- **Tools Used:** Antigravity (AI coding IDE), Gemini, ChatGPT, GitHub, Neon, Vercel.
+- **Where AI Accelerated Work:** Scaffolding Next.js 15 + Drizzle 12-table schema, generating Vitest unit and Postgres integration test suites, building the 3-pane Tailwind UI (`ChatPane`, `CartPanel`, `ToolTraceCard`, `OrderTimeline`, `ProfileForm`), drafting `scripts/run-evals.ts`, and deploying/verifying via GitHub, Neon, and Vercel.
+- **Human Verification, Debugging & Architectural Overrides:**
+  - Diagnosed and patched Gemini 3.5 `thoughtSignature` HTTP `400` errors on multi-step tool calls and replayed DB turns (`patchGemini3RequestBody` + `thinkingLevel: MEDIUM`).
+  - Kept all safety, diet, allergen, closed-restaurant, single-restaurant cart, and confirmation enforcement in deterministic TypeScript + Postgres transactions rather than trusting system prompts alone (including returning `{ ok: false }` inside `db.transaction` so `HIGH_VALUE_RECONFIRM_REQUIRED` commits `reconfirm_code`).
+  - Fixed `#6` (`"Spice House 7"` / `R007`) exact-number fuzzy search scoping in `src/server/services/catalog.service.ts` and added a regression assertion in `tests/integration/commerce.test.ts`.
+  - Investigated `#5` (`"order 10 paneer biryanis for the office"` in Pune) and confirmed `data/dishes.json` has 0 Paneer Biryani rows in Pune, keeping Genie truthful instead of allowing hallucination or non-veg substitution.
+  - Verified live `/mcp` against external clients and audited live `https://twiggy-nine.vercel.app` end-to-end against the organiser rubric (desktop/mobile layout, auth isolation, 8/8 injection redactions, `> ₹2,000` double-confirm, and cancel windows).
 
 ---
 

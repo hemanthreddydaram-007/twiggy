@@ -168,8 +168,8 @@ export function GenieWorkspace() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-50 lg:h-dvh lg:overflow-hidden">
       <Navbar user={user} />
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-        <aside className="flex min-h-0 flex-col gap-3 lg:h-full lg:overflow-y-auto lg:pr-0.5">
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-4 lg:min-h-0 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full lg:overflow-y-auto lg:pr-0.5">
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="text-sm font-semibold text-slate-900">
               {user.name}
@@ -289,7 +289,7 @@ export function GenieWorkspace() {
           </div>
         </aside>
 
-        <div className="flex min-h-[540px] flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
+        <div className="flex min-h-[540px] min-w-0 flex-col lg:h-full lg:min-h-0 lg:overflow-hidden">
           <ChatPane
             key={chatKey}
             user={user}

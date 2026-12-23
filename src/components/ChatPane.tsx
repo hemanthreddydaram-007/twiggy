@@ -177,8 +177,8 @@ export function ChatPane({
   }
 
   return (
-    <section className="flex h-full min-h-[540px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:min-h-0">
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
+    <section className="flex h-full min-h-[540px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:min-h-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-emerald-600" />
           <h1 className="text-sm font-semibold text-slate-900">Genie</h1>
@@ -343,12 +343,12 @@ export function ChatPane({
           value={input}
           onChange={handleInputChange}
           placeholder="Ask Genie to find dishes, edit cart, or track orders..."
-          className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
         />
         <button
           type="submit"
           disabled={isLoading || !input.trim()}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:opacity-50"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:opacity-50"
           aria-label="Send message"
         >
           <Send className="h-4 w-4" />
