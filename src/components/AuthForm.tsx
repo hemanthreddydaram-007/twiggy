@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -69,6 +69,7 @@ export function AuthForm({
   const [defaultBudget, setDefaultBudget] = useState(String(DEFAULT_BUDGET_INR));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
 
   function toggleAllergen(item: string) {
     setAllergens((prev) =>
@@ -76,9 +77,15 @@ export function AuthForm({
     );
   }
 
-  async function completeLogin(loginEmail: string, loginPassword: string) {
+  async function completeLogin(
+    loginEmail: string,
+    loginPassword: string,
+    key: string,
+  ) {
+    if (submitting) return;
     setError(null);
     setSubmitting(true);
+    setPendingKey(key);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -100,18 +107,21 @@ export function AuthForm({
       setError("Network error while logging in.");
     } finally {
       setSubmitting(false);
+      setPendingKey(null);
     }
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     if (mode === "login") {
-      await completeLogin(email, password);
+      await completeLogin(email, password, "form");
       return;
     }
 
     setError(null);
     setSubmitting(true);
+    setPendingKey("form");
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
@@ -142,6 +152,7 @@ export function AuthForm({
       setError("Network error while signing up.");
     } finally {
       setSubmitting(false);
+      setPendingKey(null);
     }
   }
 
@@ -161,8 +172,8 @@ export function AuthForm({
                 key={demo.email}
                 type="button"
                 disabled={submitting}
-                onClick={() => completeLogin(demo.email, DEMO_PASSWORD)}
-                className={`group flex items-center justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/60 px-3.5 py-2.5 text-left transition disabled:opacity-60 ${demo.hoverBorder}`}
+                onClick={() => completeLogin(demo.email, DEMO_PASSWORD, demo.email)}
+                className={`group flex items-center justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/60 px-3.5 py-2.5 text-left transition active:scale-[0.98] disabled:opacity-60 ${demo.hoverBorder}`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <DietMark diet={demo.diet} />
@@ -179,7 +190,11 @@ export function AuthForm({
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#9C9289] transition group-hover:translate-x-0.5 group-hover:text-[#EA580C]" />
+                {pendingKey === demo.email ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#EA580C]" />
+                ) : (
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#9C9289] transition group-hover:translate-x-0.5 group-hover:text-[#EA580C]" />
+                )}
               </button>
             ))}
           </div>
@@ -340,10 +355,15 @@ export function AuthForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-full bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.25)] transition hover:bg-[#C2410C] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.25)] transition hover:bg-[#C2410C] active:scale-[0.98] disabled:opacity-60"
         >
-          {submitting
-            ? "Please wait..."
+          {submitting && pendingKey === "form" ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : null}
+          {submitting && pendingKey === "form"
+            ? mode === "login"
+              ? "Signing in..."
+              : "Creating account..."
             : mode === "login"
               ? "Sign in"
               : "Create account"}

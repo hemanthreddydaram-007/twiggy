@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, KeyRound, Save, Terminal, X } from "lucide-react";
+import { Check, Copy, KeyRound, Loader2, Save, Terminal, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   CANONICAL_ALLERGENS,
@@ -270,9 +270,13 @@ export function ProfileForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-full bg-[#EA580C] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.22)] transition hover:bg-[#C2410C] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#EA580C] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.22)] transition hover:bg-[#C2410C] active:scale-[0.98] disabled:opacity-60"
         >
-          <Save className="h-4 w-4" />
+          {saving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
           {saving ? "Saving..." : "Save Changes"}
         </button>
       </form>
@@ -322,9 +326,13 @@ export function ProfileForm({
           type="button"
           disabled={minting}
           onClick={() => void handleGenerateToken()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#1C1917] px-5 py-2.5 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#292524] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-[#1C1917] px-5 py-2.5 text-xs font-semibold text-[#FAF7F2] transition hover:bg-[#292524] active:scale-[0.98] disabled:opacity-60"
         >
-          <KeyRound className="h-3.5 w-3.5" />
+          {minting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <KeyRound className="h-3.5 w-3.5" />
+          )}
           {minting ? "Generating..." : "Generate New MCP Bearer Token"}
         </button>
 

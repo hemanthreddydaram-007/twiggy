@@ -10,7 +10,9 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HIGH_VALUE_THRESHOLD_INR } from "@/lib/constants";
+import { estimateDeliveryEta } from "@/lib/geo";
 import { DietMark } from "./DietMark";
 import type { ClientUser } from "./Navbar";
 
@@ -43,66 +45,193 @@ export interface CartData {
   requires_high_value_reconfirm: boolean;
 }
 
+function isCartData(payload: unknown): payload is CartData {
+  return (
+    Boolean(payload) &&
+    typeof payload === "object" &&
+    Array.isArray((payload as CartData).items) &&
+    typeof (payload as CartData).grand_total === "number"
+  );
+}
+
+function recomputeCart(base: CartData, nextItems: CartData["items"]): CartData {
+  if (nextItems.length === 0) {
+    return {
+      restaurant: null,
+      items: [],
+      subtotal: 0,
+      delivery_fee: 0,
+      grand_total: 0,
+      estimated_eta_minutes: null,
+      default_budget: base.default_budget,
+      over_default_budget: false,
+      requires_high_value_reconfirm: false,
+    };
+  }
+
+  let subtotal = 0;
+  let maxPrep = 0;
+  for (const item of nextItems) {
+    subtotal += item.line_total;
+    if (item.prep_minutes > maxPrep) {
+      maxPrep = item.prep_minutes;
+    }
+  }
+  const grandTotal = subtotal + base.delivery_fee;
+
+  return {
+    ...base,
+    items: nextItems,
+    subtotal,
+    grand_total: grandTotal,
+    estimated_eta_minutes: base.restaurant
+      ? estimateDeliveryEta(maxPrep, base.restaurant.distance_km)
+      : base.estimated_eta_minutes,
+    over_default_budget: grandTotal > base.default_budget,
+    requires_high_value_reconfirm: grandTotal > HIGH_VALUE_THRESHOLD_INR,
+  };
+}
+
 export function CartPanel({
   cart,
   user,
+  onCartUpdated,
   onCartChanged,
 }: {
   cart: CartData | null;
   user?: ClientUser | null;
+  onCartUpdated: (next: CartData | null) => void;
   onCartChanged: () => Promise<void>;
 }) {
-  const [busyDishId, setBusyDishId] = useState<string | null>(null);
-  const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cartMutationSeqRef = useRef(0);
+  const inFlightCountRef = useRef(0);
+  const cartRef = useRef<CartData | null>(cart);
+  const committedCartRef = useRef<CartData | null>(cart);
 
-  async function setQuantity(dishId: string, quantity: number) {
+  useEffect(() => {
+    if (inFlightCountRef.current === 0) {
+      cartRef.current = cart;
+      committedCartRef.current = cart;
+    }
+  }, [cart]);
+
+  async function applyCartMutation(
+    optimisticNext: CartData,
+    request: () => Promise<Response>,
+    fallbackError: string,
+  ) {
     setError(null);
-    setBusyDishId(dishId);
+    const seq = ++cartMutationSeqRef.current;
+    inFlightCountRef.current += 1;
+    cartRef.current = optimisticNext;
+    onCartUpdated(optimisticNext);
+
     try {
-      const res = await fetch("/api/cart/items", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ dish_id: dishId, quantity, mode: "set" }),
-      });
+      const res = await request();
+      const data = await res.json().catch(() => null);
+
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data?.error?.message ?? "Failed to update cart.");
+        if (seq === cartMutationSeqRef.current) {
+          cartRef.current = committedCartRef.current;
+          onCartUpdated(committedCartRef.current);
+          setError(
+            (data as { error?: { message?: string } } | null)?.error?.message ??
+              fallbackError,
+          );
+        }
+        return;
       }
-      await onCartChanged();
+
+      if (isCartData(data)) {
+        committedCartRef.current = data;
+        if (seq === cartMutationSeqRef.current) {
+          cartRef.current = data;
+          onCartUpdated(data);
+        }
+      } else if (seq === cartMutationSeqRef.current) {
+        await onCartChanged();
+      }
+    } catch {
+      if (seq === cartMutationSeqRef.current) {
+        cartRef.current = committedCartRef.current;
+        onCartUpdated(committedCartRef.current);
+        setError("Network error while updating cart.");
+      }
     } finally {
-      setBusyDishId(null);
+      inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
     }
   }
 
-  async function removeDish(dishId: string) {
-    setError(null);
-    setBusyDishId(dishId);
-    try {
-      await fetch(`/api/cart/items/${encodeURIComponent(dishId)}`, {
-        method: "DELETE",
-      });
-      await onCartChanged();
-    } finally {
-      setBusyDishId(null);
-    }
+  function setQuantity(dishId: string, quantity: number) {
+    const base = cartRef.current;
+    if (!base) return;
+    if (quantity > 50) return;
+
+    const nextItems =
+      quantity <= 0
+        ? base.items.filter((item) => item.dish_id !== dishId)
+        : base.items.map((item) =>
+            item.dish_id === dishId
+              ? {
+                  ...item,
+                  quantity,
+                  line_total: item.unit_price * quantity,
+                }
+              : item,
+          );
+
+    const optimistic = recomputeCart(base, nextItems);
+    void applyCartMutation(
+      optimistic,
+      () =>
+        fetch("/api/cart/items", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            dish_id: dishId,
+            quantity: Math.max(0, quantity),
+            mode: "set",
+          }),
+        }),
+      "Failed to update cart.",
+    );
   }
 
-  async function clearAll() {
-    setError(null);
-    setClearing(true);
-    try {
-      await fetch("/api/cart", { method: "DELETE" });
-      await onCartChanged();
-    } finally {
-      setClearing(false);
-    }
+  function removeDish(dishId: string) {
+    const base = cartRef.current;
+    if (!base) return;
+    const optimistic = recomputeCart(
+      base,
+      base.items.filter((item) => item.dish_id !== dishId),
+    );
+    void applyCartMutation(
+      optimistic,
+      () =>
+        fetch(`/api/cart/items/${encodeURIComponent(dishId)}`, {
+          method: "DELETE",
+        }),
+      "Failed to remove item.",
+    );
+  }
+
+  function clearAll() {
+    const base = cartRef.current;
+    if (!base) return;
+    const optimistic = recomputeCart(base, []);
+    void applyCartMutation(
+      optimistic,
+      () => fetch("/api/cart", { method: "DELETE" }),
+      "Failed to clear cart.",
+    );
   }
 
   const budgetTarget = cart?.default_budget ?? user?.defaultBudget ?? 500;
   const grandTotal = cart?.grand_total ?? 0;
   const budgetPct =
-    budgetTarget > 0 ? Math.min(100, Math.round((grandTotal / budgetTarget) * 100)) : 0;
+    budgetTarget > 0
+      ? Math.min(100, Math.round((grandTotal / budgetTarget) * 100))
+      : 0;
   const overAmount = Math.max(0, grandTotal - budgetTarget);
 
   return (
@@ -117,9 +246,8 @@ export function CartPanel({
         {cart && cart.items.length > 0 ? (
           <button
             type="button"
-            disabled={clearing}
             onClick={clearAll}
-            className="text-xs font-medium text-[#6B625B] transition hover:text-[#DC2626] disabled:opacity-50"
+            className="text-xs font-medium text-[#6B625B] transition hover:text-[#DC2626] active:scale-[0.98]"
           >
             Clear Cart
           </button>
@@ -228,9 +356,8 @@ export function CartPanel({
                     </div>
                     <button
                       type="button"
-                      disabled={busyDishId === item.dish_id}
                       onClick={() => removeDish(item.dish_id)}
-                      className="shrink-0 rounded-lg p-1 text-[#9C9289] transition hover:bg-[#FEF2F2] hover:text-[#DC2626] disabled:opacity-50"
+                      className="shrink-0 rounded-lg p-1 text-[#9C9289] transition hover:bg-[#FEF2F2] hover:text-[#DC2626] active:scale-[0.95]"
                       aria-label={`Remove ${item.dish_name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -240,11 +367,10 @@ export function CartPanel({
                     <div className="inline-flex items-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] p-0.5">
                       <button
                         type="button"
-                        disabled={busyDishId === item.dish_id}
                         onClick={() =>
                           setQuantity(item.dish_id, item.quantity - 1)
                         }
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] disabled:opacity-50"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] active:scale-[0.92]"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="h-3 w-3" />
@@ -254,11 +380,10 @@ export function CartPanel({
                       </span>
                       <button
                         type="button"
-                        disabled={busyDishId === item.dish_id}
                         onClick={() =>
                           setQuantity(item.dish_id, item.quantity + 1)
                         }
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] disabled:opacity-50"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] active:scale-[0.92]"
                         aria-label="Increase quantity"
                       >
                         <Plus className="h-3 w-3" />

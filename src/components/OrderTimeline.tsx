@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, XCircle } from "lucide-react";
+import { Check, Loader2, MapPin, XCircle } from "lucide-react";
 import { useState } from "react";
 
 export interface OrderData {
@@ -51,7 +51,7 @@ export function OrderTimeline({
   onOrderUpdated,
 }: {
   order: OrderData;
-  onOrderUpdated: () => Promise<void>;
+  onOrderUpdated: (updated?: OrderData) => Promise<void> | void;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,11 +76,20 @@ export function OrderTimeline({
           body: JSON.stringify({ reason: "Cancelled by user" }),
         },
       );
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data?.error?.message ?? "Could not cancel order.");
+        setError(
+          (data as { error?: { message?: string } } | null)?.error?.message ??
+            "Could not cancel order.",
+        );
+        await onOrderUpdated();
+        return;
       }
-      await onOrderUpdated();
+      if (data && typeof (data as OrderData).id === "string") {
+        await onOrderUpdated(data as OrderData);
+      } else {
+        await onOrderUpdated();
+      }
     } finally {
       setCancelling(false);
     }
@@ -127,9 +136,13 @@ export function OrderTimeline({
               type="button"
               disabled={cancelling}
               onClick={handleCancel}
-              className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-xs font-semibold text-[#DC2626] transition hover:bg-[#FEE2E2] disabled:opacity-60"
+              className="mt-2 inline-flex items-center gap-1 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-xs font-semibold text-[#DC2626] transition hover:bg-[#FEE2E2] active:scale-[0.98] disabled:opacity-60"
             >
-              <XCircle className="h-3.5 w-3.5" />
+              {cancelling ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5" />
+              )}
               {cancelling ? "Cancelling..." : "Cancel Order"}
             </button>
           ) : null}

@@ -95,7 +95,15 @@ export default function OrdersPage() {
               <OrderTimeline
                 key={order.id}
                 order={order}
-                onOrderUpdated={loadOrders}
+                onOrderUpdated={(updated) => {
+                  if (updated) {
+                    setOrders((prev) =>
+                      prev.map((o) => (o.id === updated.id ? updated : o)),
+                    );
+                    return;
+                  }
+                  return loadOrders();
+                }}
               />
             ))}
           </div>

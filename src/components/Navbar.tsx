@@ -1,8 +1,9 @@
 "use client";
 
-import { LogOut, MessageSquare, Package, UserCog } from "lucide-react";
+import { Loader2, LogOut, MessageSquare, Package, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { BrandEmblem, DietMark } from "./DietMark";
 
 export interface ClientUser {
@@ -34,11 +35,18 @@ function formatDietLabel(diet: string): string {
 export function Navbar({ user }: { user: ClientUser | null }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   const navLinks = [
@@ -110,11 +118,16 @@ export function Navbar({ user }: { user: ClientUser | null }) {
               </Link>
               <button
                 type="button"
+                disabled={loggingOut}
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-xs font-medium text-[#6B625B] transition hover:border-[#EAE3D9] hover:bg-[#F4EFE7] hover:text-[#1C1917]"
+                className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-xs font-medium text-[#6B625B] transition hover:border-[#EAE3D9] hover:bg-[#F4EFE7] hover:text-[#1C1917] active:scale-[0.98] disabled:opacity-60"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Logout</span>
+                {loggingOut ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{loggingOut ? "Logging out..." : "Logout"}</span>
               </button>
             </>
           ) : (

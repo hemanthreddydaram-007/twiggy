@@ -2,8 +2,8 @@
 
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
-import { ArrowUp, CheckCircle2, ShieldAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, type FormEvent } from "react";
+import { ArrowUp, CheckCircle2, Loader2, ShieldAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BrandEmblem } from "./DietMark";
 import { MessageText } from "./MessageText";
 import type { ClientUser } from "./Navbar";
@@ -135,6 +135,7 @@ export function ChatPane({
     syncedToolCallIdsRef.current = new Set(collectCompletedCartToolIds(initialMessages));
   }
   const cartSyncedInTurnRef = useRef(false);
+  const [sendingPrompt, setSendingPrompt] = useState(false);
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
@@ -153,18 +154,25 @@ export function ChatPane({
     initialMessages,
     body: sessionId ? { sessionId } : undefined,
     onResponse: (res) => {
+      setSendingPrompt(false);
       const headerId = res.headers.get("X-Chat-Session-Id");
       if (headerId && headerId !== sessionIdRef.current) {
         sessionIdRef.current = headerId;
         onSessionCreated(headerId);
       }
     },
+    onError: () => {
+      setSendingPrompt(false);
+    },
     onFinish: async () => {
+      setSendingPrompt(false);
       const skipCartRefresh = cartSyncedInTurnRef.current;
       cartSyncedInTurnRef.current = false;
       await onTurnFinished({ skipCartRefresh });
     },
   });
+
+  const isBusy = isLoading || sendingPrompt;
 
   useEffect(() => {
     const synced = syncedToolCallIdsRef.current!;
@@ -184,7 +192,7 @@ export function ChatPane({
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+  }, [messages, isBusy]);
 
   const pendingConfirm = useMemo(
     () => getPendingConfirmation(messages),
@@ -212,30 +220,36 @@ export function ChatPane({
 
   async function onFormSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isBusy) return;
     cartSyncedInTurnRef.current = false;
+    setSendingPrompt(true);
     handleSubmit(e, {
       body: sessionIdRef.current ? { sessionId: sessionIdRef.current } : undefined,
     });
   }
 
   async function handleConfirmOrder(pending: PendingConfirmation) {
-    if (isLoading) return;
+    if (isBusy) return;
     cartSyncedInTurnRef.current = false;
-    await append(
-      {
-        role: "user",
-        content: pending.isHighValueSecondStep
-          ? "Yes, I reconfirm placing this high-value order above ₹2,000."
-          : "Yes, please confirm and place this order.",
-      },
-      {
-        body: {
-          ...(sessionIdRef.current ? { sessionId: sessionIdRef.current } : {}),
-          confirmedConfirmationId: pending.confirmationId,
+    setSendingPrompt(true);
+    try {
+      await append(
+        {
+          role: "user",
+          content: pending.isHighValueSecondStep
+            ? "Yes, I reconfirm placing this high-value order above ₹2,000."
+            : "Yes, please confirm and place this order.",
         },
-      },
-    );
+        {
+          body: {
+            ...(sessionIdRef.current ? { sessionId: sessionIdRef.current } : {}),
+            confirmedConfirmationId: pending.confirmationId,
+          },
+        },
+      );
+    } finally {
+      setSendingPrompt(false);
+    }
   }
 
   const firstName = user.name.split(" ")[0];
@@ -258,7 +272,7 @@ export function ChatPane({
 
       {/* Scrollable Transcript */}
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
-        {messages.length === 0 ? (
+        {messages.length === 0 && !isBusy ? (
           <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center py-8 text-center">
             <BrandEmblem />
             <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#1C1917] sm:text-3xl">
@@ -274,9 +288,11 @@ export function ChatPane({
                 <button
                   key={prompt}
                   type="button"
-                  disabled={isLoading}
+                  disabled={isBusy}
                   onClick={() => {
+                    if (isBusy) return;
                     cartSyncedInTurnRef.current = false;
+                    setSendingPrompt(true);
                     void append(
                       { role: "user", content: prompt },
                       {
@@ -284,9 +300,9 @@ export function ChatPane({
                           ? { sessionId: sessionIdRef.current }
                           : undefined,
                       },
-                    );
+                    ).finally(() => setSendingPrompt(false));
                   }}
-                  className="group rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/80 p-3.5 text-left transition hover:border-[#FED7AA] hover:bg-[#FFF3EB]/60 hover:shadow-[0_4px_16px_-8px_rgba(234,88,12,0.28)] disabled:opacity-60"
+                  className="group rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/80 p-3.5 text-left transition hover:border-[#FED7AA] hover:bg-[#FFF3EB]/60 hover:shadow-[0_4px_16px_-8px_rgba(234,88,12,0.28)] active:scale-[0.98] disabled:opacity-60"
                 >
                   <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#EA580C]">
                     {eyebrow}
@@ -361,11 +377,11 @@ export function ChatPane({
           })
         )}
 
-        {isLoading ? (
+        {isBusy ? (
           <div className="flex items-center gap-2.5 text-xs text-[#6B625B]">
             <BrandEmblem size="sm" />
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EA580C]" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#EA580C]" />
               Genie is thinking...
             </span>
           </div>
@@ -374,7 +390,7 @@ export function ChatPane({
       </div>
 
       {/* Sticky Confirmation Bar */}
-      {pendingConfirm && !isLoading ? (
+      {pendingConfirm && !isBusy ? (
         <div
           className={`mx-4 mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs shadow-[0_4px_16px_-8px_rgba(28,25,23,0.1)] ${
             pendingConfirm.isHighValueSecondStep
@@ -405,13 +421,15 @@ export function ChatPane({
           </div>
           <button
             type="button"
+            disabled={isBusy}
             onClick={() => handleConfirmOrder(pendingConfirm)}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-xs transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-xs transition active:scale-[0.98] disabled:opacity-60 ${
               pendingConfirm.isHighValueSecondStep
                 ? "bg-[#D97706] hover:bg-[#B45309]"
                 : "bg-[#EA580C] hover:bg-[#C2410C]"
             }`}
           >
+            {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             {pendingConfirm.isHighValueSecondStep
               ? `Yes, Confirm High-Value (₹${pendingConfirm.grandTotal})`
               : "Yes, Confirm Order"}
@@ -439,11 +457,15 @@ export function ChatPane({
           />
           <button
             type="submit"
-            disabled={isLoading || !input.trim()}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-white shadow-[0_2px_8px_rgba(234,88,12,0.28)] transition hover:bg-[#C2410C] disabled:bg-[#EAE3D9] disabled:text-[#9C9289] disabled:shadow-none"
+            disabled={isBusy || !input.trim()}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-white shadow-[0_2px_8px_rgba(234,88,12,0.28)] transition hover:bg-[#C2410C] active:scale-[0.94] disabled:bg-[#EAE3D9] disabled:text-[#9C9289] disabled:shadow-none"
             aria-label="Send message"
           >
-            <ArrowUp className="h-4 w-4" strokeWidth={2.25} />
+            {isBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ArrowUp className="h-4 w-4" strokeWidth={2.25} />
+            )}
           </button>
         </form>
       </div>

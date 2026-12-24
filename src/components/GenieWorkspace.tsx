@@ -34,6 +34,7 @@ export function GenieWorkspace() {
   const [loadedMessages, setLoadedMessages] = useState<UIMessage[]>([]);
   const [cart, setCart] = useState<CartData | null>(null);
   const [orders, setOrders] = useState<OrderData[]>([]);
+  const [sessionError, setSessionError] = useState<string | null>(null);
 
   const refreshCart = useCallback(async () => {
     const res = await fetch("/api/cart", { cache: "no-store" });
@@ -115,15 +116,42 @@ export function GenieWorkspace() {
   }
 
   async function removeSession(id: string) {
-    await fetch(`/api/chat/sessions/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (activeSessionId === id) {
+    setSessionError(null);
+    const prevSessions = sessions;
+    const wasActive = activeSessionId === id;
+    const prevActiveId = activeSessionId;
+    const prevChatKey = chatKey;
+    const prevMessages = loadedMessages;
+
+    setSessions((curr) => curr.filter((s) => s.id !== id));
+    if (wasActive) {
       setActiveSessionId(null);
       setChatKey(`new-${Date.now()}`);
       setLoadedMessages([]);
     }
-    await refreshSessions();
+
+    try {
+      const res = await fetch(`/api/chat/sessions/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        setSessions(prevSessions);
+        if (wasActive) {
+          setActiveSessionId(prevActiveId);
+          setChatKey(prevChatKey);
+          setLoadedMessages(prevMessages);
+        }
+        setSessionError("Could not delete conversation. Restored.");
+      }
+    } catch {
+      setSessions(prevSessions);
+      if (wasActive) {
+        setActiveSessionId(prevActiveId);
+        setChatKey(prevChatKey);
+        setLoadedMessages(prevMessages);
+      }
+      setSessionError("Network error while deleting conversation.");
+    }
   }
 
   function startNewChat() {
@@ -192,7 +220,7 @@ export function GenieWorkspace() {
           <button
             type="button"
             onClick={startNewChat}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.22)] transition hover:-translate-y-[1px] hover:bg-[#C2410C] active:translate-y-0"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.22)] transition hover:-translate-y-[1px] hover:bg-[#C2410C] active:scale-[0.98] active:translate-y-0"
           >
             <MessageSquarePlus className="h-4 w-4" />
             New Chat
@@ -203,6 +231,11 @@ export function GenieWorkspace() {
             <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C9289]">
               Conversations
             </div>
+            {sessionError ? (
+              <p className="mx-1 mb-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2 py-1 text-[11px] text-[#DC2626]">
+                {sessionError}
+              </p>
+            ) : null}
             <div className="max-h-60 space-y-0.5 overflow-y-auto pr-0.5 lg:max-h-72">
               {sessions.length === 0 ? (
                 <p className="px-2 py-2 text-xs text-[#9C9289]">
@@ -314,7 +347,12 @@ export function GenieWorkspace() {
           />
         </div>
 
-        <CartPanel cart={cart} user={user} onCartChanged={refreshCart} />
+        <CartPanel
+          cart={cart}
+          user={user}
+          onCartUpdated={setCart}
+          onCartChanged={refreshCart}
+        />
       </main>
     </div>
   );
