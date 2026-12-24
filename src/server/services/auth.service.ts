@@ -49,7 +49,7 @@ export async function signup(
           passwordHash,
           name: data.name,
           city: data.city,
-          address: data.address ?? centroid.defaultAddress,
+          address: data.address,
           lat: centroid.lat,
           lng: centroid.lng,
           diet: data.diet,

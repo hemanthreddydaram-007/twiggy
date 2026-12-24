@@ -35,4 +35,21 @@ describe("MessageText inline formatting", () => {
     expect(html).not.toContain("<strong");
     expect(html).toContain("2 * 3 * 4 and *stray stays plain");
   });
+
+  it("renders markdown headings cleanly without literal hashes", () => {
+    const html = renderToStaticMarkup(
+      MessageText({
+        text: "# Summary\n## Items\n### Order Preview\n#hashtag stays plain",
+        variant: "assistant",
+      }),
+    );
+
+    expect(html).toContain("<h3");
+    expect(html).toContain(">Summary</h3>");
+    expect(html).toContain("<h4");
+    expect(html).toContain(">Items</h4>");
+    expect(html).toContain("<h5");
+    expect(html).toContain(">Order Preview</h5>");
+    expect(html).toContain("#hashtag stays plain");
+  });
 });

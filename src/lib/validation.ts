@@ -36,7 +36,11 @@ export const signupSchema = z.object({
   password: z.string().min(8).max(128),
   name: z.string().trim().min(1).max(100),
   city: cityField.default("Bengaluru"),
-  address: z.string().trim().min(1).max(300).optional(),
+  address: z
+    .string({ required_error: "Delivery address is required." })
+    .trim()
+    .min(1, "Delivery address is required.")
+    .max(300),
   diet: dietField.default("veg"),
   allergens: allergensField.default([]),
   defaultBudget: z.number().int().positive().max(100000).default(DEFAULT_BUDGET_INR),

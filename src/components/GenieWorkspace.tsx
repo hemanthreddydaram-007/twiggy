@@ -1,7 +1,14 @@
 "use client";
 
 import type { UIMessage } from "ai";
-import { ArrowRight, MessageSquarePlus, Package, Trash2 } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Loader2,
+  MessageSquarePlus,
+  Package,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthForm } from "./AuthForm";
@@ -35,6 +42,7 @@ export function GenieWorkspace() {
   const [cart, setCart] = useState<CartData | null>(null);
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [switchingAccount, setSwitchingAccount] = useState(false);
 
   const refreshCart = useCallback(async () => {
     const res = await fetch("/api/cart", { cache: "no-store" });
@@ -160,6 +168,23 @@ export function GenieWorkspace() {
     setLoadedMessages([]);
   }
 
+  async function switchAccount() {
+    if (switchingAccount) return;
+    setSwitchingAccount(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setUser(null);
+      setSessions([]);
+      setCart(null);
+      setOrders([]);
+      setActiveSessionId(null);
+      setLoadedMessages([]);
+      setSessionError(null);
+    } finally {
+      setSwitchingAccount(false);
+    }
+  }
+
   if (loadingAuth) {
     return (
       <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
@@ -195,8 +220,24 @@ export function GenieWorkspace() {
               {initial}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold text-[#1C1917]">
-                {user.name}
+              <div className="flex items-center justify-between gap-2">
+                <div className="truncate text-sm font-semibold text-[#1C1917]">
+                  {user.name}
+                </div>
+                <button
+                  type="button"
+                  disabled={switchingAccount}
+                  onClick={() => void switchAccount()}
+                  title="Log out and switch account"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#EAE3D9] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#6B625B] transition hover:border-[#FED7AA] hover:bg-[#FFF3EB] hover:text-[#C2410C] active:scale-[0.98] disabled:opacity-60"
+                >
+                  {switchingAccount ? (
+                    <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  ) : (
+                    <ArrowLeftRight className="h-2.5 w-2.5" />
+                  )}
+                  Switch
+                </button>
               </div>
               {user.allergens.length > 0 ? (
                 <div className="mt-0.5 flex flex-wrap gap-1">

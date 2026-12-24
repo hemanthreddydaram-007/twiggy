@@ -100,7 +100,7 @@ export function AuthForm({
       if (onSuccess) {
         onSuccess();
       } else {
-        router.push("/");
+        router.replace("/");
         router.refresh();
       }
     } catch {
@@ -120,6 +120,10 @@ export function AuthForm({
     }
 
     setError(null);
+    if (!address.trim()) {
+      setError("Delivery address is required.");
+      return;
+    }
     setSubmitting(true);
     setPendingKey("form");
     try {
@@ -131,7 +135,7 @@ export function AuthForm({
           email,
           password,
           city,
-          ...(address.trim() ? { address: address.trim() } : {}),
+          address: address.trim(),
           diet,
           allergens,
           defaultBudget: Number(defaultBudget) || DEFAULT_BUDGET_INR,
@@ -145,7 +149,7 @@ export function AuthForm({
       if (onSuccess) {
         onSuccess();
       } else {
-        router.push("/");
+        router.replace("/");
         router.refresh();
       }
     } catch {
@@ -293,14 +297,15 @@ export function AuthForm({
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
-                  Delivery address (optional)
+                  Delivery address
                 </label>
                 <input
                   type="text"
+                  required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className={inputClass}
-                  placeholder="Uses city default if blank"
+                  placeholder="e.g., 100 Feet Road, Indiranagar"
                 />
               </div>
               <div>

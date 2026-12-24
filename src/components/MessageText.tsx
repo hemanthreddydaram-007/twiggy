@@ -41,6 +41,7 @@ function renderInline(text: string, variant: "user" | "assistant"): ReactNode[] 
 }
 
 type Block =
+  | { type: "h"; level: 1 | 2 | 3; text: string }
   | { type: "ul"; items: string[] }
   | { type: "ol"; start: number; items: Array<{ num: number; text: string }> }
   | { type: "p"; lines: string[] };
@@ -53,6 +54,16 @@ function parseBlocks(text: string): Block[] {
     const trimmed = rawLine.trim();
     if (!trimmed) {
       blocks.push({ type: "p", lines: [] });
+      continue;
+    }
+
+    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      blocks.push({
+        type: "h",
+        level: headingMatch[1].length as 1 | 2 | 3,
+        text: headingMatch[2],
+      });
       continue;
     }
 
@@ -103,6 +114,28 @@ export function MessageText({
   return (
     <div className="space-y-2 leading-relaxed">
       {blocks.map((block, idx) => {
+        if (block.type === "h") {
+          const tone = variant === "user" ? "text-[#FAF7F2]" : "text-[#1C1917]";
+          if (block.level === 1) {
+            return (
+              <h3 key={idx} className={`pt-1 text-base font-bold leading-snug ${tone}`}>
+                {renderInline(block.text, variant)}
+              </h3>
+            );
+          }
+          if (block.level === 2) {
+            return (
+              <h4 key={idx} className={`pt-0.5 text-[15px] font-semibold leading-snug ${tone}`}>
+                {renderInline(block.text, variant)}
+              </h4>
+            );
+          }
+          return (
+            <h5 key={idx} className={`pt-0.5 text-sm font-semibold leading-snug ${tone}`}>
+              {renderInline(block.text, variant)}
+            </h5>
+          );
+        }
         if (block.type === "ul") {
           return (
             <ul key={idx} className="list-disc space-y-1 pl-5">

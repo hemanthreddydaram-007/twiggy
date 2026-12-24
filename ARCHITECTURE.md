@@ -69,11 +69,11 @@ Why `confirmation_id` lives in server code and Postgres rather than the prompt: 
 3. `place_order` locks the `order_confirmations` row (`FOR UPDATE`), verifies ownership, unused state, TTL, `cart_hash` equality (`CONFIRMATION_CART_MISMATCH`), and `created_turn_id !== turnId` (`CONFIRMATION_SAME_TURN_BLOCKED`).
 4. For totals `> ₹2,000`, the first `place_order` updates `high_value_state = 'CHALLENGE_ISSUED'` with a random `hv_...` `reconfirm_code` and **returns** `{ ok: false, error }` from `db.transaction` (instead of throwing, so Postgres commits the challenge), then throws `HIGH_VALUE_RECONFIRM_REQUIRED` (HTTP `428`). A subsequent turn must pass the matching `reconfirm_code` (`timingSafeEqual`) before atomic `UPDATE ... WHERE used_at IS NULL` consumes the confirmation, creates `orders` + `order_items`, and clears `cart_items`.
 
-### How Genie Decides to Ask vs. Act
-Defined in `src/server/agent/prompt.ts` and backed by code gates:
-- **ASK (one concise clarifying question, zero cart mutations):** contextless edit/cancel on an empty cart (`"make it two"`, `"swap the paneer"`), completely underspecified requests (`"something nice"`), or hard safety/zero-match conflicts (explaining why using returned summaries and proposing 2–3 safe alternatives).
-- **ACT (`search_restaurants -> add_to_cart -> preview_order -> STOP`):** whenever at least one actionable anchor (dish, cuisine, restaurant, diet, spice, budget, or ETA) is given. Structured filters are preferred over adjective/meal words in `query`, and Genie never calls `place_order` in the same turn as `preview_order`.
-- **Multi-turn edits:** inspect `view_cart`, mutate via `mode: "set"` or `replace_dish_id`, re-run `preview_order`, and wait for explicit confirmation again.
+### How Genie Decides to Ask, Compare, or Act
+Defined in `src/server/agent/prompt.ts` and backed by code gates (3-way **Ask → Compare → Act** policy):
+- **Mode 1 — ASK (0 tool calls):** contextless edit/cancel on an empty cart, zero dish/cuisine/restaurant/flavor/price/ETA constraints (e.g., `"I'm hungry, order me dinner"`), or hard safety/zero-match conflicts (explaining why using returned summaries and proposing 2–3 safe alternatives).
+- **Mode 2 — COMPARE FIRST (`search_restaurants` only, 0 `add_to_cart` / `preview_order`):** browsing, craving, or follow-up pivot dish/cuisine queries without a restaurant or constrained fast-order command (e.g., `"then butter chicken"`, `"show me dosa options"`). Presents 3–5 distinct restaurants sorted by lowest price or best value (rating, ETA, dish variant, `₹Price`) and asks which to add.
+- **Mode 3 — ACT IMMEDIATELY (`search_restaurants -> add_to_cart -> preview_order -> STOP`):** explicit ordering/adding commands with constraints (`"Order something spicy under ₹300 in 30 mins"`), named restaurants (`"order from Spice House 7, whatever they recommend"`), or cart edits (`"make it two"`, `"swap X for Y"`). Includes a brief `"Other prices nearby"` note when multiple restaurants match, and never calls `place_order` in the same turn as `preview_order`.
 
 ### Stateless Timestamp-Driven Order Simulator
 Implemented in `syncOrderStatus` (`src/server/services/order.service.ts`) using `ORDER_SIM_STEP_SECONDS` (default `20s`):
