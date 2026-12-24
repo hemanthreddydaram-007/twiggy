@@ -1,10 +1,11 @@
 "use client";
 
 import type { UIMessage } from "ai";
-import { MessageSquarePlus, Package, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowRight, MessageSquarePlus, Package, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AuthForm } from "./AuthForm";
+import { AuthHeroShell } from "./AuthHeroShell";
 import { CartPanel, type CartData } from "./CartPanel";
 import { ChatPane } from "./ChatPane";
 import { Navbar, type ClientUser } from "./Navbar";
@@ -17,6 +18,12 @@ interface ChatSessionSummary {
 }
 
 const TERMINAL_STATUSES = new Set(["DELIVERED", "CANCELLED"]);
+
+function orderStatusDotClass(status: string): string {
+  if (status === "DELIVERED") return "bg-[#15803D]";
+  if (status === "CANCELLED") return "bg-[#DC2626]/65";
+  return "bg-[#D97706] animate-pulse";
+}
 
 export function GenieWorkspace() {
   const [user, setUser] = useState<ClientUser | null>(null);
@@ -127,9 +134,9 @@ export function GenieWorkspace() {
 
   if (loadingAuth) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
         <Navbar user={null} />
-        <main className="mx-auto flex max-w-md justify-center px-4 py-24 text-sm text-slate-500">
+        <main className="mx-auto flex max-w-md flex-1 items-center justify-center px-4 py-24 text-sm text-[#6B625B]">
           Loading Twiggy Genie...
         </main>
       </div>
@@ -138,149 +145,146 @@ export function GenieWorkspace() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
         <Navbar user={null} />
-        <main className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-12 md:grid-cols-2">
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Server-enforced diet &amp; allergen guardrails
-            </span>
-            <h1 className="text-4xl font-bold tracking-tight text-slate-900">
-              Order food safely with{" "}
-              <span className="text-emerald-600">Twiggy Genie</span>
-            </h1>
-            <p className="text-sm leading-relaxed text-slate-600">
-              Chat naturally across 120 restaurants and 3,000 dishes. Every action
-              runs through our authenticated MCP server with hard diet checks,
-              allergen blocking, prompt-injection redaction, and explicit order
-              confirmation.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <AuthForm mode="login" onSuccess={() => void loadAuthenticatedState()} />
-          </div>
-        </main>
+        <AuthHeroShell>
+          <AuthForm mode="login" onSuccess={() => void loadAuthenticatedState()} />
+        </AuthHeroShell>
       </div>
     );
   }
 
+  const initial = (user.name.trim()[0] ?? "U").toUpperCase();
+
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50 lg:h-dvh lg:overflow-hidden">
+    <div className="flex min-h-dvh flex-col bg-[#FAF7F2] lg:h-dvh lg:overflow-hidden">
       <Navbar user={user} />
-      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-4 lg:min-h-0 lg:grid-cols-[260px_minmax(0,1fr)_300px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-        <aside className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full lg:overflow-y-auto lg:pr-0.5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="text-sm font-semibold text-slate-900">
-              {user.name}
-            </div>
-            <div className="mt-1 flex flex-wrap gap-1.5 text-[11px]">
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                {user.city}
-              </span>
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">
-                {user.diet}
-              </span>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                ₹{user.defaultBudget}
-              </span>
-            </div>
-            {user.allergens.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1">
-                {user.allergens.map((a) => (
-                  <span
-                    key={a}
-                    className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-medium text-orange-700 ring-1 ring-orange-200"
-                  >
-                    no {a}
-                  </span>
-                ))}
+      <main className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-4 lg:min-h-0 lg:grid-cols-[260px_minmax(0,1fr)_320px] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+        <aside className="flex min-h-0 min-w-0 flex-col gap-3.5 lg:h-full lg:overflow-y-auto lg:pr-0.5">
+          {/* Compact User Greeting Strip */}
+          <div className="flex items-center gap-2.5 px-1">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#FED7AA] bg-[#FFF3EB] font-display text-sm font-semibold text-[#C2410C]">
+              {initial}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold text-[#1C1917]">
+                {user.name}
               </div>
-            ) : null}
+              {user.allergens.length > 0 ? (
+                <div className="mt-0.5 flex flex-wrap gap-1">
+                  {user.allergens.map((a) => (
+                    <span
+                      key={a}
+                      className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-1.5 py-0 text-[10px] font-medium capitalize text-[#D97706]"
+                    >
+                      No {a.replace("_", " ")}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-[11px] text-[#9C9289]">
+                  No blocked allergens
+                </div>
+              )}
+            </div>
           </div>
 
           <button
             type="button"
             onClick={startNewChat}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.22)] transition hover:-translate-y-[1px] hover:bg-[#C2410C] active:translate-y-0"
           >
             <MessageSquarePlus className="h-4 w-4" />
             New Chat
           </button>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Chats
+          {/* Flat Conversations List */}
+          <div className="min-w-0 px-0.5">
+            <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C9289]">
+              Conversations
             </div>
-            <div className="max-h-56 space-y-1 overflow-y-auto">
+            <div className="max-h-60 space-y-0.5 overflow-y-auto pr-0.5 lg:max-h-72">
               {sessions.length === 0 ? (
-                <p className="px-1 py-2 text-xs text-slate-400">
+                <p className="px-2 py-2 text-xs text-[#9C9289]">
                   No saved chats yet.
                 </p>
               ) : (
-                sessions.map((s) => (
-                  <div
-                    key={s.id}
-                    className={`group flex items-center justify-between gap-1 rounded-lg px-2 py-1.5 text-xs ${
-                      activeSessionId === s.id
-                        ? "bg-emerald-50 font-medium text-emerald-800"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => void openSession(s.id)}
-                      className="flex-1 truncate text-left"
+                sessions.map((s) => {
+                  const active = activeSessionId === s.id;
+                  return (
+                    <div
+                      key={s.id}
+                      className={`group flex items-center justify-between gap-1 rounded-r-lg rounded-l-sm border-l-2 px-2 py-1.5 text-xs transition ${
+                        active
+                          ? "border-[#EA580C] bg-[#FFF3EB] font-medium text-[#1C1917]"
+                          : "border-transparent text-[#6B625B] hover:bg-[#F4EFE7] hover:text-[#1C1917]"
+                      }`}
                     >
-                      {s.title}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void removeSession(s.id)}
-                      className="rounded p-0.5 text-slate-400 opacity-60 hover:text-red-600 group-hover:opacity-100"
-                      aria-label="Delete chat"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))
+                      <button
+                        type="button"
+                        onClick={() => void openSession(s.id)}
+                        className="min-w-0 flex-1 truncate text-left"
+                      >
+                        {s.title}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void removeSession(s.id)}
+                        className="shrink-0 rounded p-0.5 text-[#9C9289] opacity-70 transition hover:bg-[#FEF2F2] hover:text-[#DC2626] sm:opacity-0 sm:group-hover:opacity-100"
+                        aria-label="Delete chat"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
               )}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <Package className="h-3.5 w-3.5" />
+          {/* Compact Recent Orders */}
+          <div className="mt-auto min-w-0 border-t border-[#EAE3D9] pt-3">
+            <div className="mb-2 flex items-center justify-between px-2">
+              <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C9289]">
+                <Package className="h-3 w-3" />
                 Recent Orders
               </span>
               <Link
                 href="/orders"
-                className="text-[11px] font-medium text-emerald-700 hover:underline"
+                className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#EA580C] hover:text-[#C2410C] hover:underline"
               >
                 View all
+                <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
             <div className="space-y-1.5">
               {orders.slice(0, 3).length === 0 ? (
-                <p className="px-1 py-1 text-xs text-slate-400">No orders yet.</p>
+                <p className="px-2 py-1 text-xs text-[#9C9289]">
+                  No orders yet.
+                </p>
               ) : (
                 orders.slice(0, 3).map((o) => (
                   <Link
                     key={o.id}
                     href="/orders"
-                    className="block rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-xs transition hover:border-emerald-200"
+                    className="block rounded-xl border border-[#EAE3D9] bg-white px-3 py-2 text-xs transition hover:border-[#FED7AA] hover:bg-[#FFF3EB]/40"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium text-slate-800">
+                      <span className="min-w-0 truncate font-medium text-[#1C1917]">
                         {o.restaurant?.name ?? o.restaurant_id}
                       </span>
-                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                        {o.status}
+                      <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] font-semibold text-[#6B625B]">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${orderStatusDotClass(o.status)}`}
+                        />
+                        {o.status === "OUT_FOR_DELIVERY"
+                          ? "EN ROUTE"
+                          : o.status}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-slate-500">
-                      ₹{o.grand_total} · {o.items.length} item(s)
+                    <div className="mt-0.5 font-mono text-[11px] text-[#6B625B]">
+                      ₹{o.grand_total} · {o.items.length} item
+                      {o.items.length === 1 ? "" : "s"}
                     </div>
                   </Link>
                 ))
@@ -310,7 +314,7 @@ export function GenieWorkspace() {
           />
         </div>
 
-        <CartPanel cart={cart} onCartChanged={refreshCart} />
+        <CartPanel cart={cart} user={user} onCartChanged={refreshCart} />
       </main>
     </div>
   );

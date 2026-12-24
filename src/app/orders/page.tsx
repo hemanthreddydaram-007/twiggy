@@ -45,34 +45,46 @@ export default function OrdersPage() {
   }, [user, hasActiveOrder, loadOrders]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
       <Navbar user={user} />
-      <main className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Your Orders
-          </h1>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:py-10">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-[#1C1917] sm:text-4xl">
+              Your Orders
+            </h1>
+            <p className="mt-1 text-sm text-[#6B625B]">
+              Track live preparation stages and cancel orders before cooking starts.
+            </p>
+          </div>
           {hasActiveOrder ? (
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF3EB] px-3 py-1 text-xs font-semibold text-[#C2410C]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EA580C]" />
               Live updates every 5s
             </span>
           ) : null}
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500">Loading orders...</p>
+          <p className="text-sm text-[#6B625B]">Loading orders...</p>
         ) : !user ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+          <div className="warm-card rounded-3xl p-6 text-sm text-[#6B625B]">
             Please{" "}
-            <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+            <Link
+              href="/login"
+              className="font-semibold text-[#EA580C] hover:underline"
+            >
               log in
             </Link>{" "}
             to view and track your orders.
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="warm-card rounded-3xl p-10 text-center text-sm text-[#6B625B]">
             No orders yet.{" "}
-            <Link href="/" className="font-medium text-emerald-700 hover:underline">
+            <Link
+              href="/"
+              className="font-semibold text-[#EA580C] hover:underline"
+            >
               Chat with Genie
             </Link>{" "}
             to place your first order.

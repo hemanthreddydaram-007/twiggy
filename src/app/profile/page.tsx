@@ -24,18 +24,27 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
       <Navbar user={user} />
-      <main className="mx-auto max-w-5xl px-4 py-8">
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">
-          Profile &amp; MCP Connection
-        </h1>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
+        <div className="mb-7">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-[#1C1917] sm:text-4xl">
+            Profile &amp; MCP
+          </h1>
+          <p className="mt-1 text-sm text-[#6B625B]">
+            Manage your server-enforced safety profile and connect external AI
+            clients over HTTP.
+          </p>
+        </div>
         {loading ? (
-          <p className="text-sm text-slate-500">Loading profile...</p>
+          <p className="text-sm text-[#6B625B]">Loading profile...</p>
         ) : !user ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+          <div className="warm-card rounded-3xl p-6 text-sm text-[#6B625B]">
             Please{" "}
-            <Link href="/login" className="font-medium text-emerald-700 hover:underline">
+            <Link
+              href="/login"
+              className="font-semibold text-[#EA580C] hover:underline"
+            >
               log in
             </Link>{" "}
             to manage your profile and generate an MCP Bearer token.

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { AuthForm } from "@/components/AuthForm";
+import { AuthHeroShell } from "@/components/AuthHeroShell";
 import { Navbar } from "@/components/Navbar";
 import { getSessionUser } from "@/server/auth/session";
 
@@ -18,19 +19,19 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex min-h-dvh flex-col bg-[#FAF7F2]">
       <Navbar user={null} />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h1 className="text-xl font-semibold text-slate-900">
-            Log in to Twiggy Genie
-          </h1>
-          <p className="mt-1 mb-5 text-xs text-slate-500">
-            Pick a seeded demo persona or sign in with your account.
+      <AuthHeroShell>
+        <div className="mb-5">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#1C1917]">
+            Welcome back
+          </h2>
+          <p className="mt-1 text-xs text-[#6B625B]">
+            Try a seeded demo persona or sign in with your account.
           </p>
-          <AuthForm mode="login" />
         </div>
-      </main>
+        <AuthForm mode="login" />
+      </AuthHeroShell>
     </div>
   );
 }

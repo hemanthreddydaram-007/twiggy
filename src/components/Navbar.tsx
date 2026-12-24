@@ -1,8 +1,9 @@
 "use client";
 
-import { LogOut, MessageSquare, Package, Sparkles, UserCog } from "lucide-react";
+import { LogOut, MessageSquare, Package, UserCog } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { BrandEmblem, DietMark } from "./DietMark";
 
 export interface ClientUser {
   id: string;
@@ -13,6 +14,21 @@ export interface ClientUser {
   diet: string;
   allergens: string[];
   defaultBudget: number;
+}
+
+function formatDietLabel(diet: string): string {
+  switch (diet.toLowerCase()) {
+    case "veg":
+      return "Veg";
+    case "jain":
+      return "Jain";
+    case "eggetarian":
+      return "Egg";
+    case "nonveg":
+      return "Non-Veg";
+    default:
+      return diet;
+  }
 }
 
 export function Navbar({ user }: { user: ClientUser | null }) {
@@ -32,68 +48,86 @@ export function Navbar({ user }: { user: ClientUser | null }) {
   ];
 
   return (
-    <header className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4">
-        <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            className="flex items-center gap-2 font-semibold tracking-tight text-slate-900"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-emerald-600 text-white">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+    <header className="sticky top-0 z-30 shrink-0 border-b border-[#EAE3D9] bg-[#FAF7F2]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2.5 text-[#1C1917]"
+        >
+          <BrandEmblem />
+          <span className="text-[17px] tracking-tight">
+            <span className="font-bold text-[#1C1917]">Twiggy</span>{" "}
+            <span className="font-display font-semibold text-[#EA580C]">
+              Genie
             </span>
-            <span>Twiggy Genie</span>
-          </Link>
+          </span>
+        </Link>
 
-          {user ? (
-            <nav className="hidden items-center gap-1 sm:flex">
-              {navLinks.map(({ href, label, icon: Icon }) => {
-                const active = pathname === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                      active
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    {label}
-                  </Link>
-                );
-              })}
-            </nav>
-          ) : null}
-        </div>
+        {user ? (
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-1 rounded-full border border-[#EAE3D9] bg-[#F4EFE7] p-1 sm:flex"
+          >
+            {navLinks.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "bg-white text-[#1C1917] shadow-[0_1px_3px_rgba(28,25,23,0.08)]"
+                      : "text-[#6B625B] hover:text-[#1C1917]"
+                  }`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 ${active ? "text-[#EA580C]" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        ) : null}
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           {user ? (
             <>
-              <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 md:inline-flex">
-                {user.city} · {user.diet}
-              </span>
+              <Link
+                href="/profile"
+                title="Edit dining & safety preferences"
+                className="hidden items-center gap-2 rounded-full border border-[#EAE3D9] bg-white px-3 py-1.5 text-xs font-medium text-[#1C1917] transition hover:border-[#FED7AA] hover:bg-[#FFF3EB] md:inline-flex"
+              >
+                <DietMark diet={user.diet} />
+                <span>{user.city}</span>
+                <span className="text-[#9C9289]">·</span>
+                <span>{formatDietLabel(user.diet)}</span>
+                <span className="text-[#9C9289]">·</span>
+                <span className="font-mono text-[11px] font-medium text-[#1C1917]">
+                  ₹{user.defaultBudget}
+                </span>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-xs font-medium text-[#6B625B] transition hover:border-[#EAE3D9] hover:bg-[#F4EFE7] hover:text-[#1C1917]"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Logout
+                <span>Logout</span>
               </button>
             </>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 href="/login"
-                className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#6B625B] transition hover:bg-[#F4EFE7] hover:text-[#1C1917]"
               >
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-emerald-700"
+                className="rounded-full bg-[#EA580C] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_2px_8px_rgba(234,88,12,0.22)] transition hover:bg-[#C2410C]"
               >
                 Sign up
               </Link>
@@ -103,21 +137,27 @@ export function Navbar({ user }: { user: ClientUser | null }) {
       </div>
 
       {user ? (
-        <nav className="flex items-center gap-1 border-t border-slate-100 px-4 py-1.5 sm:hidden">
+        <nav
+          aria-label="Mobile navigation"
+          className="flex items-center gap-1 border-t border-[#EAE3D9] bg-[#FAF7F2] px-3 py-1.5 sm:hidden"
+        >
           {navLinks.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link
                 key={href}
                 href={href}
-                className={`inline-flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
+                className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold transition ${
                   active
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-white text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.08)]"
+                    : "text-[#6B625B] hover:text-[#1C1917]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                {label}
+                <Icon
+                  className={`h-3.5 w-3.5 ${active ? "text-[#EA580C]" : ""}`}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{label}</span>
               </Link>
             );
           })}

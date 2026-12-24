@@ -2,8 +2,9 @@
 
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
-import { CheckCircle2, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowUp, CheckCircle2, ShieldAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, type FormEvent } from "react";
+import { BrandEmblem } from "./DietMark";
 import { MessageText } from "./MessageText";
 import type { ClientUser } from "./Navbar";
 import { ToolTraceCard } from "./ToolTraceCard";
@@ -190,10 +191,23 @@ export function ChatPane({
     [messages],
   );
 
-  const quickPrompts = [
-    `Order something spicy under ₹300 in 30 mins`,
-    `Show me safe dinner options in ${user.city}`,
-    `Track my latest order`,
+  const starterCards = [
+    {
+      eyebrow: "Fast & Spicy",
+      prompt: "Order something spicy under ₹300 in 30 mins",
+    },
+    {
+      eyebrow: "Safe Dinner",
+      prompt: `Show me safe dinner options in ${user.city}`,
+    },
+    {
+      eyebrow: "Ask-vs-Act Flow",
+      prompt: "I'm hungry, order me dinner",
+    },
+    {
+      eyebrow: "Track",
+      prompt: "Track my latest order",
+    },
   ];
 
   async function onFormSubmit(e: FormEvent) {
@@ -224,32 +238,39 @@ export function ChatPane({
     );
   }
 
+  const firstName = user.name.split(" ")[0];
+
   return (
-    <section className="flex h-full min-h-[540px] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:min-h-0">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+    <section className="warm-card flex h-full min-h-[540px] min-w-0 flex-col overflow-hidden rounded-3xl lg:min-h-0">
+      {/* Slim Editorial Header */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#EAE3D9] px-5 py-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-emerald-600" />
-          <h1 className="text-sm font-semibold text-slate-900">Genie</h1>
+          <BrandEmblem size="sm" />
+          <h1 className="font-display text-[15px] font-semibold text-[#1C1917]">
+            Genie
+          </h1>
         </div>
-        <span className="text-[11px] text-slate-500">
-          {user.diet} · {user.allergens.length > 0 ? `no ${user.allergens.join(", ")}` : "no allergens"} · ₹{user.defaultBudget} budget
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-medium text-[#15803D]">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#15803D]" />
+          MCP Guardrails Active
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      {/* Scrollable Transcript */}
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
         {messages.length === 0 ? (
-          <div className="mx-auto flex max-w-md flex-col items-center justify-center py-12 text-center">
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-emerald-600 text-white">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Hi {user.name.split(" ")[0]}, what are you craving?
+          <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center py-8 text-center">
+            <BrandEmblem />
+            <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#1C1917] sm:text-3xl">
+              What are we craving today, {firstName}?
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              I enforce your {user.diet} diet and allergen rules server-side over MCP and always ask before placing an order.
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-[#6B625B]">
+              Every search, allergen check, and checkout runs through our
+              authenticated MCP server—and I always confirm before placing an
+              order.
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {quickPrompts.map((prompt) => (
+            <div className="mt-6 grid w-full grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+              {starterCards.map(({ eyebrow, prompt }) => (
                 <button
                   key={prompt}
                   type="button"
@@ -265,9 +286,14 @@ export function ChatPane({
                       },
                     );
                   }}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                  className="group rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/80 p-3.5 text-left transition hover:border-[#FED7AA] hover:bg-[#FFF3EB]/60 hover:shadow-[0_4px_16px_-8px_rgba(234,88,12,0.28)] disabled:opacity-60"
                 >
-                  {prompt}
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#EA580C]">
+                    {eyebrow}
+                  </div>
+                  <div className="mt-1 text-[13px] font-medium leading-snug text-[#1C1917] group-hover:text-[#9A3412]">
+                    {prompt}
+                  </div>
                 </button>
               ))}
             </div>
@@ -282,41 +308,48 @@ export function ChatPane({
                   ? [{ type: "text" as const, text: msg.content }]
                   : [];
 
+            if (isUser) {
+              return (
+                <div key={msg.id} className="flex justify-end">
+                  <div className="max-w-[78%] rounded-2xl rounded-br-md bg-[#1C1917] px-4 py-2.5 text-sm text-[#FAF7F2] shadow-[0_2px_10px_rgba(28,25,23,0.12)]">
+                    {parts.map((part, idx) =>
+                      part.type === "text" && part.text.trim() ? (
+                        <MessageText
+                          key={idx}
+                          text={part.text}
+                          variant="user"
+                        />
+                      ) : null,
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
             return (
-              <div
-                key={msg.id}
-                className={`flex ${isUser ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[85%] space-y-2 ${
-                    isUser
-                      ? "rounded-2xl rounded-tr-sm bg-emerald-600 px-4 py-2.5 text-sm text-white"
-                      : "w-full max-w-[90%]"
-                  }`}
-                >
+              <div key={msg.id} className="flex items-start gap-2.5">
+                <div className="mt-0.5 shrink-0">
+                  <BrandEmblem size="sm" />
+                </div>
+                <div className="min-w-0 max-w-[90%] flex-1 space-y-2.5">
                   {parts.map((part, idx) => {
                     if (part.type === "tool-invocation") {
                       return (
-                        <ToolTraceCard
+                        <div
                           key={part.toolInvocation.toolCallId || idx}
-                          invocation={part.toolInvocation}
-                        />
+                          className="border-l-2 border-[#EAE3D9] pl-2.5"
+                        >
+                          <ToolTraceCard invocation={part.toolInvocation} />
+                        </div>
                       );
                     }
                     if (part.type === "text" && part.text.trim()) {
                       return (
                         <div
                           key={idx}
-                          className={
-                            isUser
-                              ? ""
-                              : "rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800"
-                          }
+                          className="text-[14.5px] leading-relaxed text-[#1C1917]"
                         >
-                          <MessageText
-                            text={part.text}
-                            variant={isUser ? "user" : "assistant"}
-                          />
+                          <MessageText text={part.text} variant="assistant" />
                         </div>
                       );
                     }
@@ -329,35 +362,43 @@ export function ChatPane({
         )}
 
         {isLoading ? (
-          <div className="text-xs text-slate-400">Genie is working...</div>
+          <div className="flex items-center gap-2.5 text-xs text-[#6B625B]">
+            <BrandEmblem size="sm" />
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EA580C]" />
+              Genie is thinking...
+            </span>
+          </div>
         ) : null}
         <div ref={endRef} />
       </div>
 
+      {/* Sticky Confirmation Bar */}
       {pendingConfirm && !isLoading ? (
         <div
-          className={`mx-4 mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+          className={`mx-4 mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs shadow-[0_4px_16px_-8px_rgba(28,25,23,0.1)] ${
             pendingConfirm.isHighValueSecondStep
-              ? "border-orange-300 bg-orange-50"
-              : "border-emerald-200 bg-emerald-50"
+              ? "border-[#FDE68A] bg-[#FFFBEB]"
+              : "border-[#BBF7D0] bg-[#ECFDF3]/85"
           }`}
         >
           <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+            <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#1C1917]">
               {pendingConfirm.isHighValueSecondStep ? (
-                <ShieldAlert className="h-4 w-4 text-orange-600" />
+                <ShieldAlert className="h-4 w-4 shrink-0 text-[#D97706]" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
               )}
-              <span>
-                ₹{pendingConfirm.grandTotal} · ETA {pendingConfirm.etaMinutes} mins
+              <span className="font-mono">
+                ₹{pendingConfirm.grandTotal} · ETA {pendingConfirm.etaMinutes}{" "}
+                mins
               </span>
             </div>
-            <p className="truncate text-[11px] text-slate-600">
+            <p className="truncate text-[11px] text-[#6B625B]">
               Deliver to: {pendingConfirm.deliveryAddress}
             </p>
             {pendingConfirm.warning ? (
-              <p className="text-[11px] font-medium text-orange-700">
+              <p className="text-[11px] font-medium text-[#D97706]">
                 {pendingConfirm.warning}
               </p>
             ) : null}
@@ -365,44 +406,47 @@ export function ChatPane({
           <button
             type="button"
             onClick={() => handleConfirmOrder(pendingConfirm)}
-            className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-semibold text-white transition ${
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-xs transition ${
               pendingConfirm.isHighValueSecondStep
-                ? "bg-orange-600 hover:bg-orange-700"
-                : "bg-emerald-600 hover:bg-emerald-700"
+                ? "bg-[#D97706] hover:bg-[#B45309]"
+                : "bg-[#EA580C] hover:bg-[#C2410C]"
             }`}
           >
             {pendingConfirm.isHighValueSecondStep
-              ? `Yes, Confirm High-Value Order (₹${pendingConfirm.grandTotal})`
+              ? `Yes, Confirm High-Value (₹${pendingConfirm.grandTotal})`
               : "Yes, Confirm Order"}
           </button>
         </div>
       ) : null}
 
       {error ? (
-        <p className="mx-4 mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+        <p className="mx-4 mb-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#DC2626]">
           {error.message || "Something went wrong while chatting with Genie."}
         </p>
       ) : null}
 
-      <form
-        onSubmit={onFormSubmit}
-        className="flex shrink-0 items-center gap-2 border-t border-slate-100 p-3"
-      >
-        <input
-          value={input}
-          onChange={handleInputChange}
-          placeholder="Ask Genie to find dishes, edit cart, or track orders..."
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-        />
-        <button
-          type="submit"
-          disabled={isLoading || !input.trim()}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:opacity-50"
-          aria-label="Send message"
+      {/* Floating Pill Composer */}
+      <div className="shrink-0 px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+        <form
+          onSubmit={onFormSubmit}
+          className="flex items-center gap-2 rounded-2xl border border-[#E5DDD2] bg-white p-1.5 pl-4 shadow-[0_2px_12px_-4px_rgba(28,25,23,0.08)] transition focus-within:border-[#EA580C] focus-within:ring-2 focus-within:ring-[#EA580C]/20"
         >
-          <Send className="h-4 w-4" />
-        </button>
-      </form>
+          <input
+            value={input}
+            onChange={handleInputChange}
+            placeholder="Ask Genie for dishes, swap items, or track an order..."
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[#1C1917] placeholder:text-[#9C9289] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isLoading || !input.trim()}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EA580C] text-white shadow-[0_2px_8px_rgba(234,88,12,0.28)] transition hover:bg-[#C2410C] disabled:bg-[#EAE3D9] disabled:text-[#9C9289] disabled:shadow-none"
+            aria-label="Send message"
+          >
+            <ArrowUp className="h-4 w-4" strokeWidth={2.25} />
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

@@ -5,10 +5,14 @@ import {
   Minus,
   Plus,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
+import { DietMark } from "./DietMark";
+import type { ClientUser } from "./Navbar";
 
 export interface CartData {
   restaurant: {
@@ -41,9 +45,11 @@ export interface CartData {
 
 export function CartPanel({
   cart,
+  user,
   onCartChanged,
 }: {
   cart: CartData | null;
+  user?: ClientUser | null;
   onCartChanged: () => Promise<void>;
 }) {
   const [busyDishId, setBusyDishId] = useState<string | null>(null);
@@ -93,105 +99,172 @@ export function CartPanel({
     }
   }
 
+  const budgetTarget = cart?.default_budget ?? user?.defaultBudget ?? 500;
+  const grandTotal = cart?.grand_total ?? 0;
+  const budgetPct =
+    budgetTarget > 0 ? Math.min(100, Math.round((grandTotal / budgetTarget) * 100)) : 0;
+  const overAmount = Math.max(0, grandTotal - budgetTarget);
+
   return (
-    <aside className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
+    <aside className="warm-card flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#EAE3D9] px-5 py-3.5">
         <div className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4 text-orange-500" />
-          <h2 className="text-sm font-semibold text-slate-900">Your Cart</h2>
+          <ShoppingBag className="h-4 w-4 text-[#EA580C]" />
+          <h2 className="font-display text-[15px] font-semibold text-[#1C1917]">
+            Your Bag
+          </h2>
         </div>
         {cart && cart.items.length > 0 ? (
           <button
             type="button"
             disabled={clearing}
             onClick={clearAll}
-            className="text-xs font-medium text-slate-500 hover:text-red-600 disabled:opacity-50"
+            className="text-xs font-medium text-[#6B625B] transition hover:text-[#DC2626] disabled:opacity-50"
           >
             Clear Cart
           </button>
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
         {!cart || cart.items.length === 0 ? (
-          <div className="flex h-40 flex-col items-center justify-center text-center text-slate-400">
-            <ShoppingBag className="mb-2 h-8 w-8 opacity-40" />
-            <p className="text-xs font-medium">Cart is empty</p>
-            <p className="mt-1 text-[11px]">
-              Ask Genie to find dishes and build your order.
-            </p>
+          <div className="space-y-5">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DDD5C9] bg-[#FAF7F2]/80 px-4 py-8 text-center">
+              <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[#EAE3D9] bg-white text-[#9C9289] shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+                <ShoppingBag className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <p className="text-sm font-semibold text-[#1C1917]">
+                Your bag is empty
+              </p>
+              <p className="mt-1 max-w-[200px] text-xs leading-relaxed text-[#6B625B]">
+                Ask Genie for dishes and your itemized receipt will appear here.
+              </p>
+            </div>
+
+            {user ? (
+              <div className="rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/60 p-4">
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#15803D]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Active Safety Shields
+                  </span>
+                  <Link
+                    href="/profile"
+                    className="text-[11px] font-semibold text-[#EA580C] hover:underline"
+                  >
+                    Edit
+                  </Link>
+                </div>
+                <dl className="space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[#6B625B]">Diet Rule</dt>
+                    <dd className="inline-flex items-center gap-1.5 font-semibold capitalize text-[#1C1917]">
+                      <DietMark diet={user.diet} />
+                      {user.diet}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[#6B625B]">Blocked Allergens</dt>
+                    <dd className="text-right font-medium capitalize text-[#1C1917]">
+                      {user.allergens.length > 0
+                        ? user.allergens.map((a) => a.replace("_", " ")).join(", ")
+                        : "None"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-[#6B625B]">Default Budget</dt>
+                    <dd className="font-mono font-semibold text-[#1C1917]">
+                      ₹{user.defaultBudget}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ) : null}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {cart.restaurant ? (
-              <div className="rounded-lg bg-slate-50 px-3 py-2">
+              <div className="rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2] px-3.5 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-semibold text-slate-900">
+                  <span className="min-w-0 truncate text-xs font-semibold text-[#1C1917]">
                     {cart.restaurant.name}
                   </span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                       cart.restaurant.is_open
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-red-100 text-red-700"
+                        ? "border-[#BBF7D0] bg-[#ECFDF3] text-[#15803D]"
+                        : "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
                     }`}
                   >
                     {cart.restaurant.is_open ? "OPEN" : "CLOSED"}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  {cart.restaurant.cuisine} · {cart.restaurant.distance_km} km
+                <p className="mt-0.5 text-[11px] text-[#6B625B]">
+                  {cart.restaurant.cuisine} ·{" "}
+                  <span className="font-mono">
+                    {cart.restaurant.distance_km} km
+                  </span>
                 </p>
               </div>
             ) : null}
 
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-dashed divide-[#DDD5C9]">
               {cart.items.map((item) => (
-                <li key={item.dish_id} className="py-2.5">
+                <li key={item.dish_id} className="py-3 first:pt-1">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-medium text-slate-900">
-                        {item.dish_name}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        ₹{item.unit_price} each
-                      </p>
+                    <div className="flex min-w-0 items-start gap-2">
+                      <DietMark
+                        diet={item.jain_friendly ? "jain" : item.veg_type}
+                        className="mt-0.5"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#1C1917]">
+                          {item.dish_name}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-[#6B625B]">
+                          ₹{item.unit_price} each
+                        </p>
+                      </div>
                     </div>
                     <button
                       type="button"
                       disabled={busyDishId === item.dish_id}
                       onClick={() => removeDish(item.dish_id)}
-                      className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      className="shrink-0 rounded-lg p-1 text-[#9C9289] transition hover:bg-[#FEF2F2] hover:text-[#DC2626] disabled:opacity-50"
                       aria-label={`Remove ${item.dish_name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <div className="mt-2 flex items-center justify-between">
-                    <div className="inline-flex items-center rounded-lg border border-slate-200">
+                  <div className="mt-2.5 flex items-center justify-between pl-5">
+                    <div className="inline-flex items-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] p-0.5">
                       <button
                         type="button"
                         disabled={busyDishId === item.dish_id}
-                        onClick={() => setQuantity(item.dish_id, item.quantity - 1)}
-                        className="px-2 py-1 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        onClick={() =>
+                          setQuantity(item.dish_id, item.quantity - 1)
+                        }
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] disabled:opacity-50"
                         aria-label="Decrease quantity"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
-                      <span className="min-w-6 text-center text-xs font-semibold text-slate-900">
+                      <span className="min-w-6 text-center font-mono text-xs font-semibold text-[#1C1917]">
                         {item.quantity}
                       </span>
                       <button
                         type="button"
                         disabled={busyDishId === item.dish_id}
-                        onClick={() => setQuantity(item.dish_id, item.quantity + 1)}
-                        className="px-2 py-1 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        onClick={() =>
+                          setQuantity(item.dish_id, item.quantity + 1)
+                        }
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#6B625B] transition hover:bg-white hover:text-[#1C1917] disabled:opacity-50"
                         aria-label="Increase quantity"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
                     </div>
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="font-mono text-xs font-semibold text-[#1C1917]">
                       ₹{item.line_total}
                     </span>
                   </div>
@@ -202,43 +275,77 @@ export function CartPanel({
         )}
 
         {error ? (
-          <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-700">
+          <p className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[11px] text-[#DC2626]">
             {error}
           </p>
         ) : null}
       </div>
 
       {cart && cart.items.length > 0 ? (
-        <div className="shrink-0 space-y-2 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs">
+        <div className="shrink-0 space-y-3 border-t border-dashed border-[#DDD5C9] bg-[#FAF7F2]/80 px-5 py-4 text-xs">
+          {/* Visual Default Budget Meter */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-[#6B625B]">Budget Meter</span>
+              <span
+                className={`font-mono font-semibold ${
+                  cart.over_default_budget
+                    ? "text-[#D97706]"
+                    : "text-[#15803D]"
+                }`}
+              >
+                {cart.over_default_budget
+                  ? `₹${overAmount} over default budget`
+                  : `₹${cart.grand_total} / ₹${budgetTarget}`}
+              </span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EAE3D9]">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  cart.over_default_budget ? "bg-[#D97706]" : "bg-[#15803D]"
+                }`}
+                style={{ width: `${budgetPct}%` }}
+              />
+            </div>
+          </div>
+
           {cart.over_default_budget ? (
-            <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-800">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[11px] font-medium text-[#D97706]">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               Over Budget (₹{cart.default_budget} default)
             </div>
           ) : null}
           {cart.requires_high_value_reconfirm ? (
-            <div className="flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-[11px] font-medium text-orange-800">
+            <div className="flex items-center gap-1.5 rounded-xl border border-[#FED7AA] bg-[#FFF3EB] px-2.5 py-1.5 text-[11px] font-medium text-[#C2410C]">
               <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              &gt; ₹2,000 High-Value Double-Confirm
+              High-value double-confirm (&gt; ₹2,000)
             </div>
           ) : null}
-          <div className="flex justify-between text-slate-600">
-            <span>Subtotal</span>
-            <span>₹{cart.subtotal}</span>
-          </div>
-          <div className="flex justify-between text-slate-600">
-            <span>Delivery Fee</span>
-            <span className="font-medium text-emerald-700">FREE</span>
-          </div>
-          {cart.estimated_eta_minutes !== null ? (
-            <div className="flex justify-between text-slate-600">
-              <span>Est. ETA</span>
-              <span>{cart.estimated_eta_minutes} mins</span>
+
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-[#6B625B]">
+              <span>Subtotal</span>
+              <span className="font-mono text-[#1C1917]">₹{cart.subtotal}</span>
             </div>
-          ) : null}
-          <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-semibold text-slate-900">
+            <div className="flex justify-between text-[#6B625B]">
+              <span>Delivery Fee</span>
+              <span className="font-mono font-semibold text-[#15803D]">
+                {cart.delivery_fee === 0 ? "FREE" : `₹${cart.delivery_fee}`}
+              </span>
+            </div>
+            {cart.estimated_eta_minutes !== null ? (
+              <div className="flex justify-between text-[#6B625B]">
+                <span>Est. ETA</span>
+                <span className="font-mono text-[#1C1917]">
+                  {cart.estimated_eta_minutes} mins
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex items-center justify-between border-t border-dashed border-[#DDD5C9] pt-2.5 text-sm font-semibold text-[#1C1917]">
             <span>Grand Total</span>
-            <span>₹{cart.grand_total}</span>
+            <span className="font-mono text-base">₹{cart.grand_total}</span>
           </div>
         </div>
       ) : null}

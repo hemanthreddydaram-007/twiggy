@@ -21,8 +21,8 @@ function renderInline(text: string, variant: "user" | "assistant"): ReactNode[] 
           key={index}
           className={
             variant === "user"
-              ? "rounded bg-emerald-700/80 px-1.5 py-0.5 font-mono text-[12px] text-white"
-              : "rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[12px] text-slate-900"
+              ? "rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[12px] text-[#FAF7F2]"
+              : "rounded-md border border-[#EAE3D9] bg-[#F4EFE7] px-1.5 py-0.5 font-mono text-[12px] text-[#1C1917]"
           }
         >
           {segment.slice(1, -1)}

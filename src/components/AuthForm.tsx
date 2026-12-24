@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -9,35 +10,46 @@ import {
   CANONICAL_DIETS,
   DEFAULT_BUDGET_INR,
 } from "@/lib/constants";
+import { DietMark } from "./DietMark";
 
 const DEMO_ACCOUNTS = [
   {
-    name: "Aarav (Veg Demo)",
+    name: "Aarav",
+    badge: "Veg Demo",
     email: "veg.demo@twiggy.app",
     city: "Bengaluru",
     diet: "veg",
-    allergens: "No Peanuts",
-    accent: "border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 text-emerald-900",
+    allergens: "No Peanut",
+    hoverBorder: "hover:border-[#BBF7D0] hover:bg-[#ECFDF3]/55",
   },
   {
-    name: "Meera (Jain Demo)",
+    name: "Meera",
+    badge: "Jain Demo",
     email: "jain.demo@twiggy.app",
     city: "Mumbai",
     diet: "jain",
     allergens: "No Allergens",
-    accent: "border-amber-200 bg-amber-50/70 hover:bg-amber-50 text-amber-900",
+    hoverBorder: "hover:border-[#BBF7D0] hover:bg-[#ECFDF3]/55",
   },
   {
-    name: "Karthik (Non-Veg Demo)",
+    name: "Karthik",
+    badge: "Non-Veg Demo",
     email: "nonveg.demo@twiggy.app",
     city: "Chennai",
     diet: "nonveg",
     allergens: "No Shellfish",
-    accent: "border-orange-200 bg-orange-50/70 hover:bg-orange-50 text-orange-900",
+    hoverBorder: "hover:border-[#FED7AA] hover:bg-[#FFF3EB]/60",
   },
 ];
 
 const DEMO_PASSWORD = "TwiggyDemo123!";
+
+const DIET_LABELS: Record<string, string> = {
+  veg: "Veg",
+  jain: "Jain",
+  eggetarian: "Eggetarian",
+  nonveg: "Non-Veg",
+};
 
 export function AuthForm({
   mode,
@@ -133,12 +145,15 @@ export function AuthForm({
     }
   }
 
+  const inputClass =
+    "w-full min-w-0 rounded-xl border border-[#E5DDD2] bg-[#FAF7F2]/60 px-3.5 py-2.5 text-sm text-[#1C1917] placeholder:text-[#9C9289] transition focus:border-[#EA580C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EA580C]/20";
+
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
       {mode === "login" ? (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            One-click demo accounts
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9C9289]">
+            One-click demo personas
           </p>
           <div className="grid gap-2">
             {DEMO_ACCOUNTS.map((demo) => (
@@ -147,22 +162,31 @@ export function AuthForm({
                 type="button"
                 disabled={submitting}
                 onClick={() => completeLogin(demo.email, DEMO_PASSWORD)}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition disabled:opacity-60 ${demo.accent}`}
+                className={`group flex items-center justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/60 px-3.5 py-2.5 text-left transition disabled:opacity-60 ${demo.hoverBorder}`}
               >
-                <div>
-                  <div className="text-sm font-semibold">{demo.name}</div>
-                  <div className="text-xs opacity-80">
-                    {demo.city} · {demo.diet} · {demo.allergens}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <DietMark diet={demo.diet} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-[#1C1917]">
+                      <span>{demo.name}</span>
+                      <span className="rounded-full bg-white px-2 py-0 text-[10px] font-medium text-[#6B625B] ring-1 ring-[#EAE3D9]">
+                        {demo.badge}
+                      </span>
+                    </div>
+                    <div className="truncate text-[11px] text-[#6B625B]">
+                      {demo.city} · {DIET_LABELS[demo.diet] ?? demo.diet} ·{" "}
+                      {demo.allergens}
+                    </div>
                   </div>
                 </div>
-                <span className="text-xs font-medium">Sign in →</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#9C9289] transition group-hover:translate-x-0.5 group-hover:text-[#EA580C]" />
               </button>
             ))}
           </div>
           <div className="relative py-2">
-            <div className="border-t border-slate-200" />
-            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 text-xs text-slate-400">
-              or use email
+            <div className="border-t border-[#EAE3D9]" />
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2.5 text-[11px] text-[#9C9289]">
+              or sign in with email
             </span>
           </div>
         </div>
@@ -171,7 +195,7 @@ export function AuthForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         {mode === "signup" ? (
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
               Full name
             </label>
             <input
@@ -179,14 +203,14 @@ export function AuthForm({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+              className={inputClass}
               placeholder="Aarav Sharma"
             />
           </div>
         ) : null}
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
+          <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
             Email
           </label>
           <input
@@ -194,13 +218,13 @@ export function AuthForm({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+            className={inputClass}
             placeholder="you@example.com"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-700">
+          <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
             Password
           </label>
           <input
@@ -209,7 +233,7 @@ export function AuthForm({
             minLength={mode === "signup" ? 8 : 1}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+            className={inputClass}
             placeholder={mode === "signup" ? "At least 8 characters" : "Password"}
           />
         </div>
@@ -218,13 +242,13 @@ export function AuthForm({
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
                   City
                 </label>
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className={inputClass}
                 >
                   {CANONICAL_CITIES.map((c) => (
                     <option key={c} value={c}>
@@ -234,38 +258,38 @@ export function AuthForm({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
                   Diet
                 </label>
                 <select
                   value={diet}
                   onChange={(e) => setDiet(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className={inputClass}
                 >
                   {CANONICAL_DIETS.map((d) => (
                     <option key={d} value={d}>
-                      {d}
+                      {DIET_LABELS[d] ?? d}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
                   Delivery address (optional)
                 </label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className={inputClass}
                   placeholder="Uses city default if blank"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-[#1C1917]">
                   Default budget (₹)
                 </label>
                 <input
@@ -274,16 +298,16 @@ export function AuthForm({
                   max={100000}
                   value={defaultBudget}
                   onChange={(e) => setDefaultBudget(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-slate-700">
+              <span className="mb-2 block text-xs font-semibold text-[#1C1917]">
                 Excluded allergens
               </span>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {CANONICAL_ALLERGENS.map((allergen) => {
                   const selected = allergens.includes(allergen);
                   return (
@@ -291,13 +315,14 @@ export function AuthForm({
                       key={allergen}
                       type="button"
                       onClick={() => toggleAllergen(allergen)}
-                      className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                      className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium capitalize transition ${
                         selected
-                          ? "border-orange-400 bg-orange-500 text-white"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          ? "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] shadow-[0_1px_2px_rgba(220,38,38,0.08)]"
+                          : "border-[#EAE3D9] bg-[#FAF7F2] text-[#6B625B] hover:border-[#DDD5C9] hover:text-[#1C1917]"
                       }`}
                     >
-                      {allergen}
+                      {selected ? <X className="h-3 w-3 shrink-0" /> : null}
+                      {allergen.replace("_", " ")}
                     </button>
                   );
                 })}
@@ -307,7 +332,7 @@ export function AuthForm({
         ) : null}
 
         {error ? (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <p className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#DC2626]">
             {error}
           </p>
         ) : null}
@@ -315,7 +340,7 @@ export function AuthForm({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+          className="w-full rounded-full bg-[#EA580C] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_2px_10px_rgba(234,88,12,0.25)] transition hover:bg-[#C2410C] disabled:opacity-60"
         >
           {submitting
             ? "Please wait..."
@@ -325,13 +350,13 @@ export function AuthForm({
         </button>
       </form>
 
-      <p className="text-center text-xs text-slate-500">
+      <p className="text-center text-xs text-[#6B625B]">
         {mode === "login" ? (
           <>
             New to Twiggy Genie?{" "}
             <Link
               href="/signup"
-              className="font-medium text-emerald-700 hover:underline"
+              className="font-semibold text-[#EA580C] hover:underline"
             >
               Create an account
             </Link>
@@ -341,7 +366,7 @@ export function AuthForm({
             Already have an account?{" "}
             <Link
               href="/login"
-              className="font-medium text-emerald-700 hover:underline"
+              className="font-semibold text-[#EA580C] hover:underline"
             >
               Log in
             </Link>
